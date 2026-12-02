@@ -52,7 +52,15 @@ import Base from '../layouts/Base.astro';
     <p class="small muted hidden" id="buRien">Aucune rubrique ne correspond.</p>
     </aside>
     <div class="bu-main" id="buMain">
-    <div class="tdb" id="tdb" aria-label="En un coup d'œil"></div>
+    <header class="sl-hero">
+      <div class="sl-salut" id="slSalut"></div>
+      <figure class="sl-hemi-f"><div class="sl-hemi" id="slHemi"></div><figcaption class="sl-legende" id="slLegende"></figcaption></figure>
+    </header>
+    <section class="sl-odj"><h2 class="sl-h">À l'ordre du jour</h2>
+      <div class="tdb" id="tdb" aria-label="À l'ordre du jour"></div></section>
+    <section class="sl-plan"><div class="sl-plan-t"><h2 class="sl-h">Les commissions</h2><input id="slQ" type="search" placeholder="Trouver une rubrique : sondage, appel, PDF…" aria-label="Trouver une rubrique" autocomplete="off" /></div>
+      <div class="sl-grille" id="slPlanGrille"></div><p class="sl-rien" id="slRien" hidden>Aucune rubrique ne correspond.</p></section>
+    <nav class="sl-band" id="slBand" aria-label="Commissions et rubriques"></nav>
     <div class="bu-bar hidden" id="buBar"><div class="bu-bar-l"><button class="btn btn-outline btn-sm" id="buBack" type="button">← Bureau</button><div class="bu-titre"><h2 id="buTitle"></h2><p id="buDesc"></p></div><select id="buJump" aria-label="Aller à une autre rubrique"></select></div></div>
     <div class="panel hidden" id="tab-cand"><div class="card" style="overflow:auto;"><p class="small muted">Écris d'abord un message (facultatif), puis accepte ou refuse : le candidat reçoit automatiquement un email avec ta réponse et ton message, et la candidature passe dans les archives.</p><div id="candMsg"></div><table class="table" id="candTable"><thead><tr><th>Date</th><th>Candidat·e</th><th>Poste</th><th>Motivation</th><th>Message au candidat</th><th>Décision</th></tr></thead><tbody></tbody></table></div></div>
     <div class="panel hidden" id="tab-archives"><div class="card" style="overflow:auto;"><p class="small muted">Candidatures traitées, conservées. « Rouvrir » la remet dans les candidatures à traiter (sans envoyer d'email).</p><table class="table" id="archTable"><thead><tr><th>Décision</th><th>Candidat·e</th><th>Poste</th><th>Motivation</th><th>Message envoyé</th><th></th></tr></thead><tbody></tbody></table></div></div>
@@ -453,43 +461,84 @@ Message</pre></div>
   .tb-gagne { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .nb-apercu { display: grid; gap: 2px; padding: 12px 14px; border: 2px solid var(--nuit); background: var(--pierre); font-size: 0.95rem; }
   .nb-app { font-size: 0.75rem; font-weight: 800; color: var(--rouge); }
-  /* Mise en page application : barre latérale + contenu */
-  .bu-large { max-width: 1340px; }
-  .bu-head { border-bottom: 3px solid var(--nuit); padding: 22px 0 16px; }
-  .bu-head h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); }
-  .bu-section { padding-top: 28px !important; }
-  #buTitle { font-size: 1.8rem !important; line-height: 1.1; }
-  .bu-app { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 36px; align-items: start; }
-  .bu-side { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; padding-right: 6px; display: grid; gap: 4px; align-content: start; scrollbar-width: thin; }
-  .bu-side .bu-cherche { margin: 0 0 8px; } .bu-side .bu-cherche input { max-width: none; padding: 8px 12px; font-size: .92rem; }
-  .bu-home, #buMenu .bu-tile { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 0; padding: 7px 10px 7px 12px; border: 0; border-left: 3px solid transparent; background: none; color: var(--nuit); font: inherit; font-size: .95rem; font-weight: 600; text-align: left; cursor: pointer; box-shadow: none; transform: none; }
-  .bu-home { font-size: 1rem; font-weight: 800; margin-bottom: 6px; }
-  .bu-home:hover, #buMenu .bu-tile:hover { background: var(--pierre); }
-  .bu-home.actif, #buMenu .bu-tile.actif { background: var(--nuit); color: var(--blanc); border-left-color: var(--rouge); }
-  #buMenu { display: grid !important; gap: 14px !important; }
-  #buMenu .bu-group-t { font-size: .8rem; font-weight: 700; color: var(--gris); margin: 0 0 4px 12px; letter-spacing: 0; text-transform: none; }
-  #buMenu .bu-tiles { display: grid !important; grid-template-columns: 1fr !important; gap: 1px !important; }
-  #buMenu .bu-tile-t { font-size: inherit !important; padding: 0 !important; display: inline; }
-  #buMenu .bu-tile-d, #buMenu .bu-go { display: none !important; }
-  #buMenu .bu-count { position: static !important; order: 2; font-size: .8rem !important; font-weight: 700; min-width: 22px; padding: 1px 7px; text-align: center; background: var(--pierre); color: var(--nuit); border-radius: 999px; line-height: 1.5; }
-  #buMenu .bu-count:empty, #buMenu .bu-count.zero { display: none; }
-  #buMenu .bu-tile.actif .bu-count { background: var(--rouge); color: #fff; }
-  .bu-main { min-width: 0; }
-  .bu-bar { position: static !important; border-bottom: 3px solid var(--nuit) !important; padding: 0 0 12px !important; margin-bottom: 22px !important; }
-  .bu-titre { flex: 1; min-width: 0; } .bu-titre h2 { margin: 0; font-size: 1.7rem !important; } .bu-titre p { margin: 4px 0 0; color: var(--gris); font-size: .95rem; }
-  #buBack, #buJump { display: none; }
-  @media (max-width: 900px) {
-    .bu-app { grid-template-columns: 1fr; gap: 0; }
-    .bu-side { position: static; max-height: none; overflow: visible; }
-    .bu-app[data-vue="rubrique"] .bu-side { display: none; }
-    .bu-app[data-vue="accueil"] .bu-main .tdb { margin-bottom: 18px; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .tdb-c { padding: 12px 12px !important; } .tdb-v { font-size: 1.4rem !important; } .tdb-d { font-size: .8rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .bu-app[data-vue="accueil"] { display: flex; flex-direction: column-reverse; }
-    #buBack, #buJump { display: inline-block; }
-    .bu-bar { position: sticky !important; top: 56px; background: var(--blanc); padding-top: 8px !important; z-index: 20; }
-    #buTitle { font-size: 1.3rem !important; } .bu-titre p { display: none; }
-    .bu-home, #buMenu .bu-tile { padding: 11px 12px; font-size: 1rem; border-bottom: 1px solid var(--pierre); }
+  /* ——— « La salle » ——— */
+  .bu-app, .bu-app[data-vue] { display: block !important; }
+  .bu-side { display: none !important; }
+  .bu-head { display: none; }
+  .bu-section { padding-top: 0 !important; }
+  .bu-app[data-vue="rubrique"] .sl-hero, .bu-app[data-vue="rubrique"] .sl-odj, .bu-app[data-vue="rubrique"] .sl-plan { display: none; }
+  .bu-app[data-vue="accueil"] .sl-band { display: none; }
+  .bu-app .tdb.hidden { display: grid !important; }
+  #buBack, #buJump { display: none !important; }
+
+  .sl-hero { position: relative; margin: 0 calc(50% - 50vw) 0; padding: clamp(28px, 5vw, 56px) max(var(--gutter), calc(50vw - 670px)) 0; background: #0f1f4b; color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 460px); align-items: end; gap: 24px; overflow: hidden; }
+  .sl-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #1d3a8a 0 33.3%, #fff 33.3% 66.6%, #d62839 66.6%); }
+  .sl-salut { display: grid; gap: 6px; padding-bottom: clamp(28px, 4vw, 52px); }
+  .sl-date { color: #ff9aa5; font-weight: 700; font-size: 1rem; }
+  .sl-bonjour { font-size: clamp(2.6rem, 7vw, 5.4rem); font-weight: 800; line-height: .92; letter-spacing: -0.035em; font-variation-settings: 'wdth' 78; }
+  .sl-hemi-f { margin: 0; display: grid; gap: 10px; justify-items: center; padding-bottom: 22px; }
+  .sl-hemi { width: 100%; } .sl-hemi svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .sl-siege { fill: rgba(255,255,255,.88); transform-box: fill-box; transform-origin: center; }
+  .sl-siege.b { fill: #ff3b4e; }
+  .sl-perchoir { fill: rgba(255,255,255,.25); }
+  .sl-legende { font-size: .92rem; color: rgba(255,255,255,.8); display: flex; align-items: center; gap: 8px; }
+  .sl-legende strong { color: #fff; font-size: 1.1rem; } .sl-legende strong.r { color: #ff3b4e; }
+  .sl-pt { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.5); margin: 0 4px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .sl-hemi .sl-siege { opacity: 0; transform: scale(.2); transition: opacity .35s ease, transform .45s cubic-bezier(.2,.9,.3,1.3); transition-delay: calc(var(--i) * 14ms); }
+    .sl-hemi.pret .sl-siege { opacity: 1; transform: none; }
   }
+
+  .sl-h { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.02em; margin: 0; font-variation-settings: 'wdth' 85; }
+  .sl-odj { margin: clamp(32px, 5vw, 56px) 0 0; display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .sl-odj .tdb { display: block !important; margin: 0; border-top: 4px solid var(--nuit); }
+  .odj-i { display: grid !important; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 16px 6px 16px 0 !important; background: none !important; color: var(--nuit) !important; border: 0 !important; border-bottom: 1px solid var(--pierre-fonce) !important; box-shadow: none !important; text-align: left; font: inherit; cursor: pointer; transform: none !important; }
+  .odj-i:hover { background: var(--pierre) !important; }
+  .odj-n { font-size: 1.6rem; font-weight: 800; color: var(--pierre-fonce); font-variant-numeric: tabular-nums; padding-left: 8px; }
+  .odj-c { display: grid; gap: 2px; min-width: 0; }
+  .odj-i .tdb-t { font-size: 1.08rem; font-weight: 700; opacity: 1; }
+  .odj-i .tdb-d { color: var(--gris); font-size: .92rem; opacity: 1; display: block !important; -webkit-line-clamp: unset; }
+  .odj-i .tdb-v { font-size: 1.7rem !important; font-weight: 800; text-align: right; min-width: 3ch; font-variant-numeric: tabular-nums; }
+  .odj-i.tdb-alerte { box-shadow: inset 5px 0 0 var(--rouge) !important; }
+  .odj-i.tdb-alerte .odj-n, .odj-i.tdb-alerte .tdb-v { color: var(--rouge); }
+  .odj-i .tk-late { color: var(--rouge) !important; font-weight: 700; }
+
+  .sl-plan { margin: clamp(40px, 6vw, 72px) 0 12px; }
+  .sl-plan-t { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; border-bottom: 4px solid var(--nuit); padding-bottom: 14px; margin-bottom: 8px; }
+  .sl-plan-t input { width: min(100%, 360px); padding: 10px 14px; border: 2px solid var(--nuit); background: var(--blanc); color: var(--nuit); font: inherit; }
+  .sl-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); column-gap: 36px; }
+  .sl-com { padding: 22px 0 10px; border-bottom: 1px solid var(--pierre-fonce); }
+  .sl-com h3 { display: flex; align-items: baseline; gap: 10px; font-size: 1.15rem; margin: 0 0 8px; }
+  .sl-com-n { color: var(--rouge); font-size: .95rem; font-weight: 800; min-width: 26px; }
+  .sl-com ul { list-style: none; margin: 0; padding: 0; }
+  .sl-com button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; padding: 8px 0 8px 36px; border: 0; background: none; color: var(--nuit); font: inherit; text-align: left; cursor: pointer; }
+  .sl-r { font-weight: 700; font-size: 1rem; }
+  .sl-c { grid-row: 1; grid-column: 2; align-self: center; min-width: 24px; padding: 0 8px; border-radius: 999px; background: var(--rouge); color: #fff; font-weight: 700; font-size: .8rem; line-height: 1.6; text-align: center; }
+  .sl-d { grid-column: 1 / -1; color: var(--gris); font-size: .85rem; line-height: 1.35; }
+  .sl-com button:hover .sl-r, .sl-com button:focus-visible .sl-r { text-decoration: underline; text-decoration-color: var(--rouge); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  .sl-rien { color: var(--gris); padding: 16px 0; }
+
+  .sl-band { position: sticky; top: 64px; z-index: 25; background: var(--blanc); margin: 0 calc(50% - 50vw) 26px; padding: 0 max(var(--gutter), calc(50vw - 670px)); border-bottom: 4px solid var(--nuit); }
+  .sl-band-g, .sl-band-r { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } .sl-band-g::-webkit-scrollbar, .sl-band-r::-webkit-scrollbar { display: none; }
+  .sl-band-g { border-bottom: 1px solid var(--pierre-fonce); }
+  .sl-band button { flex: none; border: 0; background: none; color: var(--nuit); font: inherit; cursor: pointer; white-space: nowrap; }
+  .sl-band-g button { padding: 14px 12px 11px; font-weight: 700; font-size: .95rem; border-bottom: 3px solid transparent; color: var(--gris); }
+  .sl-band-g button.on { color: var(--nuit); border-bottom-color: var(--rouge); }
+  .sl-band-g .sl-salle { color: #fff; background: #0f1f4b; padding-left: 14px; padding-right: 14px; margin-right: 6px; border-bottom-color: #0f1f4b; }
+  .sl-band-r { padding: 10px 0; gap: 6px; }
+  .sl-band-r button { padding: 6px 14px; font-weight: 600; font-size: .92rem; border: 2px solid var(--pierre-fonce); }
+  .sl-band-r button.on { background: var(--nuit); color: var(--blanc); border-color: var(--nuit); }
+  .bu-bar { border-bottom: 0 !important; padding: 0 !important; margin-bottom: 20px !important; }
+  #buTitle { font-size: clamp(1.8rem, 4vw, 2.6rem) !important; font-weight: 800; letter-spacing: -0.03em; font-variation-settings: 'wdth' 82; }
+  .bu-titre p { display: block !important; }
+
+  @media (max-width: 760px) {
+    .sl-hero { grid-template-columns: 1fr; gap: 0; } .sl-salut { padding-bottom: 8px; } .sl-hemi-f { padding-bottom: 18px; }
+    .sl-odj { grid-template-columns: 1fr; gap: 12px; }
+    .odj-i { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; } .odj-n { font-size: 1.2rem; padding-left: 4px; } .odj-i .tdb-v { font-size: 1.35rem !important; }
+    .sl-band { top: 56px; }
+  }
+
   /* Menu compact */
   .bu-menu { gap: 22px !important; }
   #buMenu .bu-tile { min-height: 0; padding: 14px 16px 12px; gap: 3px; border-width: 2px; border-left-width: 7px; }
@@ -687,6 +736,7 @@ Message</pre></div>
   import { initTelechargements } from '../lib/telechargements';
   import { initReunions } from '../lib/reunions';
   import { initTableauBord } from '../lib/tableau-bord';
+  import { initSalle } from '../lib/salle';
   import postesData from '../data/postes.json';
   const FONDATEUR = 'd2353e1e-dc9d-4d1f-a182-837a9ac48537';
   const POSTES = (postesData as { titre: string }[]).map((p) => p.titre);
@@ -707,6 +757,7 @@ Message</pre></div>
     initBureauPlus(sb, session, me as any).catch((e) => console.error(e));
     try { initReunions(sb, { id: session.user.id }, isAdmin); } catch (e) { console.error(e); }
     initTableauBord(sb, { id: session.user.id }, isAdmin).catch((e) => console.error(e));
+    initSalle(sb, me.prenom || '').catch((e) => console.error(e));
     initTournoi(sb, session).catch((e) => console.error(e));
     try { initVie(sb, session); } catch (e) { console.error(e); }
     if (isAdmin) {

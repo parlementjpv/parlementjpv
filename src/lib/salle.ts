@@ -1,0 +1,91 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// « La salle » : habillage de l'espace bureau.
+//  - l'hémicycle des membres (un siège par adhérent, le bureau en rouge) ;
+//  - « Les commissions » : plan de toutes les rubriques, construit depuis le menu existant (#buMenu) ;
+//  - le bandeau des commissions quand une rubrique est ouverte.
+// Les rubriques s'ouvrent toujours en cliquant la tuile d'origine : aucune fonctionnalité ne change.
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+const sans = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const titreDe = (t: HTMLElement) => t.querySelector('.bu-tile-t')!.childNodes[0].textContent!.trim();
+
+/** Sièges d'hémicycle : rangées concentriques, sièges répartis selon la longueur de chaque arc, triés de gauche à droite. */
+function sieges(n: number) {
+  const rangs = Math.max(2, Math.min(7, Math.ceil(Math.sqrt(n / 2.2))));
+  const r0 = 0.42, r1 = 1, rayons = Array.from({ length: rangs }, (_, i) => r0 + ((r1 - r0) * i) / Math.max(1, rangs - 1));
+  const total = rayons.reduce((a, r) => a + r, 0);
+  const parRang = rayons.map((r) => Math.max(1, Math.round((n * r) / total)));
+  let diff = n - parRang.reduce((a, b) => a + b, 0); for (let i = rangs - 1; diff !== 0; i = (i - 1 + rangs) % rangs) { parRang[i] += Math.sign(diff); diff -= Math.sign(diff); }
+  const pts: { x: number; y: number; a: number }[] = [];
+  rayons.forEach((r, i) => { const k = parRang[i]; for (let j = 0; j < k; j++) { const a = Math.PI - (k === 1 ? Math.PI / 2 : (Math.PI * j) / (k - 1)); pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, a }); } });
+  return { pts: pts.sort((p, q) => q.a - p.a), rayon: 0.38 / rangs + 0.012 };
+}
+
+function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number) {
+  if (!membres) { el.innerHTML = ''; return; }
+  const { pts, rayon } = sieges(membres);
+  // Le bureau siège au centre de l'hémicycle
+  const ordre = pts.map((p, i) => ({ p, i, d: Math.abs(p.a - Math.PI / 2) + (1 - Math.hypot(p.x, p.y)) * 0.15 }));
+  const auBureau = new Set(ordre.sort((a, b) => a.d - b.d).slice(0, bureau).map((o) => o.i));
+  const W = 2.12, H = 1.1;
+  el.innerHTML = `<svg viewBox="${-W / 2} ${-1.04} ${W} ${H}" role="img" aria-label="${membres} membres, dont ${bureau} au bureau">
+    ${pts.map((p, i) => `<circle class="sl-siege${auBureau.has(i) ? ' b' : ''}" cx="${p.x.toFixed(4)}" cy="${(-p.y).toFixed(4)}" r="${rayon.toFixed(4)}" style="--i:${i}"/>`).join('')}
+    <rect x="-0.16" y="-0.07" width="0.32" height="0.07" class="sl-perchoir"/></svg>`;
+  requestAnimationFrame(() => el.classList.add('pret'));
+}
+
+export async function initSalle(sb: SupabaseClient, prenom: string) {
+  const app = document.getElementById('buApp')!;
+  const groupes = [...document.querySelectorAll<HTMLElement>('#buMenu .bu-group')];
+  const jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const h = new Date().getHours();
+  document.getElementById('slSalut')!.innerHTML = `<span class="sl-date">Séance du ${esc(jour)}</span><span class="sl-bonjour">${h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour'} ${esc(prenom)}</span>`;
+
+  // Plan des commissions
+  const plan = document.getElementById('slPlanGrille')!;
+  const rendrePlan = () => {
+    plan.innerHTML = groupes.filter((g) => !g.classList.contains('hidden')).map((g, gi) => `
+      <section class="sl-com"><h3><span class="sl-com-n">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][gi] || gi + 1}</span>${esc(g.querySelector('.bu-group-t')!.textContent)}</h3>
+      <ul>${[...g.querySelectorAll<HTMLElement>('.bu-tile')].map((t) => { const c = t.querySelector('.bu-count')?.textContent?.trim();
+        return `<li><button type="button" data-tab="${t.dataset.tab}" data-q="${esc(sans(t.textContent || ''))}"><span class="sl-r">${esc(titreDe(t))}</span>${c && c !== '–' && c !== '0' ? `<span class="sl-c">${esc(c)}</span>` : ''}<span class="sl-d">${esc(t.querySelector('.bu-tile-d')?.textContent || '')}</span></button></li>`; }).join('')}</ul></section>`).join('');
+  };
+  rendrePlan();
+  // Les compteurs et le groupe Administration se remplissent après coup : on suit les changements du menu
+  new MutationObserver(() => { clearTimeout((rendrePlan as any).t); (rendrePlan as any).t = setTimeout(() => { rendrePlan(); filtrer(); bandeau(); }, 120); })
+    .observe(document.getElementById('buMenu')!, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  const ouvrir = (tab: string) => document.querySelector<HTMLButtonElement>(`#buMenu .bu-tile[data-tab="${tab}"]`)?.click();
+  plan.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button[data-tab]') as HTMLButtonElement | null; if (b) ouvrir(b.dataset.tab!); });
+
+  // Recherche
+  const q = document.getElementById('slQ') as HTMLInputElement;
+  const filtrer = () => {
+    const t = sans(q.value.trim()); let n = 0;
+    plan.querySelectorAll<HTMLElement>('.sl-com').forEach((c) => { let v = 0; c.querySelectorAll<HTMLElement>('li').forEach((li) => { const ok = !t || li.querySelector('button')!.dataset.q!.includes(t); li.hidden = !ok; if (ok) v++; }); c.hidden = !v; n += v; });
+    document.getElementById('slRien')!.hidden = n > 0;
+  };
+  q.addEventListener('input', filtrer);
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = plan.querySelector<HTMLButtonElement>('li:not([hidden]) button'); if (b) ouvrir(b.dataset.tab!); } });
+
+  // Bandeau des commissions (rubrique ouverte)
+  const band = document.getElementById('slBand')!;
+  const bandeau = () => {
+    const actif = document.querySelector<HTMLElement>('#buMenu .bu-tile.actif'); if (!actif) return;
+    const ga = actif.closest('.bu-group');
+    band.innerHTML = `<div class="sl-band-g"><button type="button" class="sl-salle" data-salle>La salle</button>${groupes.filter((g) => !g.classList.contains('hidden')).map((g) => { const t1 = g.querySelector<HTMLElement>('.bu-tile')!;
+        return `<button type="button" data-tab="${t1.dataset.tab}" class="${g === ga ? 'on' : ''}">${esc(g.querySelector('.bu-group-t')!.textContent)}</button>`; }).join('')}</div>
+      <div class="sl-band-r">${[...ga!.querySelectorAll<HTMLElement>('.bu-tile')].map((t) => `<button type="button" data-tab="${t.dataset.tab}" class="${t === actif ? 'on' : ''}">${esc(titreDe(t))}</button>`).join('')}</div>`;
+    band.querySelector('.sl-band-r .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  };
+  band.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b) return; if (b.dataset.salle) document.getElementById('buHome')!.click(); else ouvrir(b.dataset.tab!); });
+  new MutationObserver(() => { if (app.dataset.vue === 'rubrique') bandeau(); }).observe(app, { attributes: true, attributeFilter: ['data-vue'] });
+  if (app.dataset.vue === 'rubrique') bandeau();
+
+  // Hémicycle : adhérents, dont le bureau
+  try {
+    const [{ data: adh }, { data: bur }] = await Promise.all([sb.from('adhesions').select('user_id'), sb.rpc('bureau_membres')]);
+    const membres = new Set((adh || []).map((a: any) => a.user_id).filter(Boolean)).size || (adh || []).length;
+    const bureau = ((bur as any[]) || []).length;
+    dessinerHemicycle(document.getElementById('slHemi')!, Math.max(membres, bureau), bureau);
+    document.getElementById('slLegende')!.innerHTML = `<strong>${membres}</strong> membres<span class="sl-pt"></span><strong class="r">${bureau}</strong> au bureau`;
+  } catch (e) { console.error(e); }
+}

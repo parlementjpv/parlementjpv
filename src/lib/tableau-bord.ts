@@ -7,8 +7,14 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
 const jour = (d: string) => new Date(d).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const dans = (d: string) => { const j = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000); return j <= 0 ? "aujourd'hui" : j === 1 ? 'demain' : `dans ${j} jours`; };
 
+// Rendu « ordre du jour » : une ligne par point, l'urgent remonte en tête une fois tout chargé.
 function carte(id: string, tab: string, titre: string) {
-  return `<button type="button" class="tdb-c" id="${id}" data-ouvre="${tab}"><span class="tdb-t">${titre}</span><span class="tdb-v">…</span><span class="tdb-d small"></span></button>`;
+  return `<button type="button" class="tdb-c odj-i" id="${id}" data-ouvre="${tab}"><span class="odj-n"></span><span class="odj-c"><span class="tdb-t">${titre}</span><span class="tdb-d"></span></span><span class="tdb-v">…</span></button>`;
+}
+function numeroter(zone: HTMLElement) {
+  const items = [...zone.querySelectorAll<HTMLElement>('.odj-i')];
+  items.sort((a, b) => Number(b.classList.contains('tdb-alerte')) - Number(a.classList.contains('tdb-alerte')));
+  items.forEach((it, i) => { zone.appendChild(it); (it.querySelector('.odj-n') as HTMLElement).textContent = String(i + 1).padStart(2, '0'); });
 }
 function remplir(id: string, valeur: string, detail: string, alerte = false) {
   const c = document.getElementById(id); if (!c) return;
@@ -19,8 +25,10 @@ function remplir(id: string, valeur: string, detail: string, alerte = false) {
 
 export async function initTableauBord(sb: SupabaseClient, me: { id: string }, isAdmin: boolean) {
   const zone = $('tdb');
-  zone.innerHTML = carte('tdbSeance', 'inscr', 'Prochaine séance') + carte('tdbTaches', 'entre', 'Mes tâches') + carte('tdbReunion', 'reunions', 'Prochaine réunion du bureau')
-    + carte('tdbCand', 'cand', 'Candidatures à traiter') + carte('tdbSond', 'sondages', 'Sondages ouverts') + (isAdmin ? carte('tdbMail', 'boite', 'Mails non lus') : '');
+  zone.innerHTML = '';
+  zone.insertAdjacentHTML('beforeend', carte('tdbSeance', 'inscr', 'Prochaine séance') + carte('tdbTaches', 'entre', 'Mes tâches') + carte('tdbReunion', 'reunions', 'Prochaine réunion du bureau')
+    + carte('tdbCand', 'cand', 'Candidatures à traiter') + carte('tdbSond', 'sondages', 'Sondages ouverts') + (isAdmin ? carte('tdbMail', 'boite', 'Mails non lus') : ''));
+  numeroter(zone);
   zone.addEventListener('click', (e) => {
     const c = (e.target as HTMLElement).closest('.tdb-c') as HTMLElement | null; if (!c) return;
     document.querySelector<HTMLButtonElement>(`.bu-tile[data-tab="${c.dataset.ouvre}"]`)?.click();
@@ -67,4 +75,5 @@ export async function initTableauBord(sb: SupabaseClient, me: { id: string }, is
     const b = document.getElementById('bmNonLus'); if (b) b.textContent = n ? String(n) : '';
   })() : Promise.resolve();
   await Promise.allSettled([seance, taches, reunion, cand, sond, mail]);
+  numeroter(zone);
 }
