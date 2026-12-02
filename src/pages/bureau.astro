@@ -645,6 +645,7 @@ Message</pre></div>
   import { initReunions } from '../lib/reunions';
   import { initTableauBord } from '../lib/tableau-bord';
   import postesData from '../data/postes.json';
+  const FONDATEUR = 'd2353e1e-dc9d-4d1f-a182-837a9ac48537';
   const POSTES = (postesData as { titre: string }[]).map((p) => p.titre);
   (async () => {
     const session = await requireSession(); if (!session) return;
@@ -996,13 +997,13 @@ Message</pre></div>
         return ''; };
       const tbody = document.querySelector('#memTable tbody')!;
       tbody.innerHTML = (mems || []).map((p: any) => `<tr class="${p.banni ? 'banned' : ''}">
-        <td><strong>${esc(p.prenom)} ${esc(p.nom)}</strong>${p.banni ? ' <span class="pill pill-gold">banni</span>' : ''}${chipEng(p)}</td><td>${esc(p.classe || '')}</td>
+        <td><strong>${esc(p.prenom)} ${esc(p.nom)}</strong>${p.banni ? ' <span class="pill pill-gold">banni</span>' : ''}${p.id === FONDATEUR ? ' <span class="pill" title="Administrateur fondateur du site : ne peut pas être démis">fondateur</span>' : chipEng(p)}</td><td>${esc(p.classe || '')}</td>
         <td class="small admin-only">${contact(cMem.get(p.id))}</td>
         <td>${d(p.created_at)}</td>
-        <td>${isAdmin && p.id !== session.user.id && !p.banni ? `<select class="role" data-id="${p.id}">${['membre', 'bureau', 'admin'].map((r) => `<option ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select>` : `<span class="pill">${p.role}</span>`}</td>
+        <td>${isAdmin && p.id !== session.user.id && p.id !== FONDATEUR && !p.banni ? `<select class="role" data-id="${p.id}">${['membre', 'bureau', 'admin'].map((r) => `<option ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select>` : `<span class="pill">${p.role}</span>`}</td>
         <td>${isAdmin && !p.banni ? `<select class="poste-sel" data-id="${p.id}"><option value="">—</option>${POSTES.map((x) => `<option ${x === p.poste ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : (p.poste ? `<span class="poste-badge" style="margin:0">${esc(p.poste)}</span>` : '')}</td>
         <td class="cert-col">${!p.banni ? `<button class="btn btn-outline btn-sm dl-cert" data-id="${p.id}" data-l="Certificat de ${esc(p.prenom)} ${esc(p.nom)}" type="button" aria-label="Envoyer par email le certificat de ${esc(p.prenom)} ${esc(p.nom)}">Par email</button>` : ''}</td>
-        <td>${isAdmin && p.id !== session.user.id ? `<div class="flex" style="gap:6px;flex-wrap:nowrap;">${!p.banni && (p.poste || p.role !== 'membre') ? `<button class="btn btn-outline btn-sm demettre" data-id="${p.id}" type="button">Démettre</button>` : ''}<button class="btn btn-outline btn-sm ban" data-id="${p.id}" data-a="${p.banni ? 'unban' : 'ban'}" type="button">${p.banni ? 'Débannir' : 'Bannir'}</button><button class="btn btn-sm del-user" data-id="${p.id}" type="button">Supprimer</button></div>` : ''}</td></tr>`).join('');
+        <td>${isAdmin && p.id !== session.user.id && p.id !== FONDATEUR ? `<div class="flex" style="gap:6px;flex-wrap:nowrap;">${!p.banni && (p.poste || p.role !== 'membre') ? `<button class="btn btn-outline btn-sm demettre" data-id="${p.id}" type="button">Démettre</button>` : ''}<button class="btn btn-outline btn-sm ban" data-id="${p.id}" data-a="${p.banni ? 'unban' : 'ban'}" type="button">${p.banni ? 'Débannir' : 'Bannir'}</button><button class="btn btn-sm del-user" data-id="${p.id}" type="button">Supprimer</button></div>` : ''}</td></tr>`).join('');
       tbody.querySelectorAll<HTMLButtonElement>('.dl-cert').forEach((b) => b.addEventListener('click', async () => {
         const { envoyerParEmail } = await import('../lib/telechargements');
         await envoyerParEmail(session.access_token, [{ type: 'certificat', id: b.dataset.id }], b.dataset.l || 'Certificat de membre', b);

@@ -1,4 +1,4 @@
-import { admin, json, userFromRequest, cors, readJson, journal } from '../_shared/lib.ts';
+import { admin, json, userFromRequest, cors, readJson, journal , FONDATEUR } from '../_shared/lib.ts';
 
 /** Bannir / débannir / supprimer un compte. Réservé aux admins, jamais sur soi-même. */
 Deno.serve(async (req) => {
@@ -14,6 +14,7 @@ Deno.serve(async (req) => {
   const db = admin();
   const { data: cible } = await db.from('profiles').select('prenom, nom').eq('id', b.userId).maybeSingle();
   const qui = cible ? `${cible.prenom} ${cible.nom}` : 'un compte';
+  if (b.userId === FONDATEUR && me.user.id !== FONDATEUR) return json(req, 403, { error: "Ce compte est l'administrateur fondateur du site : on ne peut ni le démettre, ni le suspendre, ni le supprimer." });
   if (b.action === 'delete') {
     // Suppression définitive : données liées au compte, puis le compte (le profil suit en cascade)
     await db.from('candidatures').delete().eq('user_id', b.userId);

@@ -18,6 +18,9 @@ export function cors(req: Request) {
 }
 
 /** Client "service role" : uniquement côté serveur, contourne la RLS. Injecté automatiquement par Supabase. */
+/** Administrateur fondateur du site (Gustave Jeannin) : jamais démis, suspendu, supprimé par un autre, ni bloqué par un engagement. */
+export const FONDATEUR = 'd2353e1e-dc9d-4d1f-a182-837a9ac48537';
+
 export function admin() {
   return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 }
@@ -31,7 +34,7 @@ export async function userFromRequest(req: Request) {
   if (error || !data.user) return null;
   const { data: profile } = await db.from('profiles').select('*').eq('id', data.user.id).maybeSingle();
   // Nouveau membre du bureau qui n'a pas encore signé son engagement : accès d'un simple membre
-  if (profile && ['bureau', 'admin'].includes(profile.role)) {
+  if (profile && ['bureau', 'admin'].includes(profile.role) && data.user.id !== FONDATEUR) {
     const { data: att } = await db.from('engagements_bureau').select('id').eq('user_id', data.user.id).eq('statut', 'en_attente').limit(1);
     if (att?.length) { profile.role_reel = profile.role; profile.role = 'membre'; profile.engagement_en_attente = true; }
   }

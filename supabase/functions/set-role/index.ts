@@ -1,4 +1,4 @@
-import { admin, json, userFromRequest, cors, readJson, sendMail, layout, esc, FROM, journal } from '../_shared/lib.ts';
+import { admin, json, userFromRequest, cors, readJson, sendMail, layout, esc, FROM, journal , FONDATEUR } from '../_shared/lib.ts';
 import { creerEngagement } from '../_shared/engagement.ts';
 
 const POSTES = ['Président·e', 'Vice-président·e', 'Secrétaire général·e', 'Trésorier·e', 'Responsable Débat', 'Responsable Éloquence', 'Responsable Conférences', 'Responsable Visites', 'Responsable Communication'];
@@ -12,6 +12,7 @@ Deno.serve(async (req) => {
   if (me.profile?.role !== 'admin') return json(req, 403, { error: 'Réservé aux administrateurs.' });
   const b = await readJson(req); if (!b?.userId) return json(req, 400, { error: 'Requête invalide' });
   const db = admin();
+  if (b.userId === FONDATEUR && (b.action === 'demettre' || ('role' in b && b.role !== 'admin'))) return json(req, 403, { error: "Ce compte est l'administrateur fondateur du site : il reste administrateur." });
   const { data: cible } = await db.from('profiles').select('role, banni, poste').eq('id', b.userId).maybeSingle();
   const parNom = [me.profile?.prenom, me.profile?.nom].filter(Boolean).join(' ');
   if (!cible) return json(req, 404, { error: 'Compte introuvable.' });
