@@ -482,7 +482,8 @@ Message</pre></div>
     .bu-app { grid-template-columns: 1fr; gap: 0; }
     .bu-side { position: static; max-height: none; overflow: visible; }
     .bu-app[data-vue="rubrique"] .bu-side { display: none; }
-    .bu-app[data-vue="accueil"] .bu-main .tdb { margin-bottom: 18px; }
+    .bu-app[data-vue="accueil"] .bu-main .tdb { margin-bottom: 18px; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tdb-c { padding: 12px 12px !important; } .tdb-v { font-size: 1.4rem !important; } .tdb-d { font-size: .8rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .bu-app[data-vue="accueil"] { display: flex; flex-direction: column-reverse; }
     #buBack, #buJump { display: inline-block; }
     .bu-bar { position: sticky !important; top: 56px; background: var(--blanc); padding-top: 8px !important; z-index: 20; }
