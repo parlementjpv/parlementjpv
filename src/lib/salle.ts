@@ -11,14 +11,14 @@ const titreDe = (t: HTMLElement) => t.querySelector('.bu-tile-t')!.childNodes[0]
 
 /** Sièges d'hémicycle : rangées concentriques, sièges répartis selon la longueur de chaque arc, triés de gauche à droite. */
 function sieges(n: number) {
-  const rangs = Math.max(2, Math.min(7, Math.ceil(Math.sqrt(n / 2.2))));
+  const rangs = Math.max(3, Math.min(8, Math.ceil(Math.sqrt(n / 1.6))));
   const r0 = 0.42, r1 = 1, rayons = Array.from({ length: rangs }, (_, i) => r0 + ((r1 - r0) * i) / Math.max(1, rangs - 1));
   const total = rayons.reduce((a, r) => a + r, 0);
   const parRang = rayons.map((r) => Math.max(1, Math.round((n * r) / total)));
   let diff = n - parRang.reduce((a, b) => a + b, 0); for (let i = rangs - 1; diff !== 0; i = (i - 1 + rangs) % rangs) { parRang[i] += Math.sign(diff); diff -= Math.sign(diff); }
   const pts: { x: number; y: number; a: number }[] = [];
   rayons.forEach((r, i) => { const k = parRang[i]; for (let j = 0; j < k; j++) { const a = Math.PI - (k === 1 ? Math.PI / 2 : (Math.PI * j) / (k - 1)); pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, a }); } });
-  return { pts: pts.sort((p, q) => q.a - p.a), rayon: 0.38 / rangs + 0.012 };
+  return { pts: pts.sort((p, q) => q.a - p.a), rayon: Math.min(0.055, 0.26 / rangs) };
 }
 
 function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number) {
