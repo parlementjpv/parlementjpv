@@ -59,7 +59,12 @@ export async function initSalle(sb: SupabaseClient, prenom: string) {
     const debut = new Date(); debut.setHours(0, 0, 0, 0); const fin = new Date(debut.getTime() + 86400000);
     const { data: ev } = await sb.from('events').select('id, title, starts_at, location').eq('published', true).is('annule_at', null).gte('starts_at', debut.toISOString()).lt('starts_at', fin.toISOString()).order('starts_at').limit(1).maybeSingle();
     if (!ev) return;
+    // Le bandeau reste rouge jusqu'à 2 heures après le début de la séance, puis redevient bleu
+    const finSeance = new Date(ev.starts_at).getTime() + 2 * 3600000;
+    if (Date.now() >= finSeance) return;
+    const salutNormal = document.getElementById('slSalut')!.innerHTML;
     const majPresents = async () => {
+      if (Date.now() >= finSeance) { document.querySelector('.sl-hero')!.classList.remove('sl-live'); document.getElementById('slSalut')!.innerHTML = salutNormal; clearInterval(minuteur); return; }
       const { count } = await sb.from('presences').select('*', { count: 'exact', head: true }).eq('event_key', String(ev.id)).eq('statut', 'present');
       const enCours = Date.now() >= new Date(ev.starts_at).getTime() - 15 * 60000;
       const heure = new Date(ev.starts_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
@@ -70,7 +75,7 @@ export async function initSalle(sb: SupabaseClient, prenom: string) {
     };
     document.querySelector('.sl-hero')!.classList.add('sl-live');
     await majPresents();
-    setInterval(() => { if (app.dataset.vue === 'accueil') majPresents(); }, 30000);
+    var minuteur = setInterval(() => { if (app.dataset.vue === 'accueil' || Date.now() >= finSeance) majPresents(); }, 30000);
   })().catch((e) => console.error(e));
 
   // Plan des commissions
