@@ -11,14 +11,18 @@ const titreDe = (t: HTMLElement) => t.querySelector('.bu-tile-t')!.childNodes[0]
 
 /** Sièges d'hémicycle : rangées concentriques, sièges répartis selon la longueur de chaque arc, triés de gauche à droite. */
 function sieges(n: number) {
-  const rangs = Math.max(3, Math.min(8, Math.ceil(Math.sqrt(n / 1.6))));
-  const r0 = 0.42, r1 = 1, rayons = Array.from({ length: rangs }, (_, i) => r0 + ((r1 - r0) * i) / Math.max(1, rangs - 1));
+  // Nombre de rangées choisi pour que l'écart entre sièges d'une rangée ≈ l'écart entre rangées (hémicycle compact)
+  const r0 = 0.45, r1 = 1;
+  let rangs = 2, meilleur = Infinity;
+  for (let k = 2; k <= 12; k++) { const pas = (r1 - r0) / (k - 1); const somme = Array.from({ length: k }, (_, i) => r0 + pas * i).reduce((a, r) => a + r, 0); const ecart = Math.abs((Math.PI * somme) / Math.max(1, n - k) - pas); if (ecart < meilleur) { meilleur = ecart; rangs = k; } }
+  const pas = (r1 - r0) / (rangs - 1), rayons = Array.from({ length: rangs }, (_, i) => r0 + pas * i);
   const total = rayons.reduce((a, r) => a + r, 0);
   const parRang = rayons.map((r) => Math.max(1, Math.round((n * r) / total)));
-  let diff = n - parRang.reduce((a, b) => a + b, 0); for (let i = rangs - 1; diff !== 0; i = (i - 1 + rangs) % rangs) { parRang[i] += Math.sign(diff); diff -= Math.sign(diff); }
+  let diff = n - parRang.reduce((a, b) => a + b, 0); for (let i = rangs - 1; diff !== 0; i = (i - 1 + rangs) % rangs) { if (parRang[i] + Math.sign(diff) >= 1) { parRang[i] += Math.sign(diff); diff -= Math.sign(diff); } }
   const pts: { x: number; y: number; a: number }[] = [];
   rayons.forEach((r, i) => { const k = parRang[i]; for (let j = 0; j < k; j++) { const a = Math.PI - (k === 1 ? Math.PI / 2 : (Math.PI * j) / (k - 1)); pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, a }); } });
-  return { pts: pts.sort((p, q) => q.a - p.a), rayon: Math.min(0.068, 0.33 / rangs) };
+  const arcMin = Math.min(...rayons.map((r, i) => (parRang[i] > 1 ? (Math.PI * r) / (parRang[i] - 1) : 9)));
+  return { pts: pts.sort((p, q) => q.a - p.a), rayon: Math.min(pas, arcMin) * 0.42 };
 }
 
 function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number, noms: string[] = []) {
@@ -29,8 +33,8 @@ function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number, nom
   const centre = ordre.sort((a, b) => a.d - b.d).slice(0, bureau).map((o) => o.i);
   const auBureau = new Set(centre);
   const nomDe = new Map<number, string>(); [...centre].sort((a, b) => pts[b].a - pts[a].a).forEach((i, k) => nomDe.set(i, noms[k] || 'Membre du bureau'));
-  const W = 2.12, H = 1.1;
-  el.innerHTML = `<svg viewBox="${-W / 2} ${-1.04} ${W} ${H}" role="img" aria-label="${membres} membres, dont ${bureau} au bureau">
+  const W = 2.25, H = 1.16;
+  el.innerHTML = `<svg viewBox="${-W / 2} ${-1.1} ${W} ${H}" role="img" aria-label="${membres} membres, dont ${bureau} au bureau">
     ${pts.map((p, i) => `<circle class="sl-siege${auBureau.has(i) ? ' b' : ''}" cx="${p.x.toFixed(4)}" cy="${(-p.y).toFixed(4)}" r="${rayon.toFixed(4)}" style="--i:${i}"${auBureau.has(i) ? ` tabindex="0" data-nom="${esc(nomDe.get(i))}"` : ''}><title>${auBureau.has(i) ? esc(nomDe.get(i)) : 'Membre'}</title></circle>`).join('')}
     <rect x="-0.16" y="-0.07" width="0.32" height="0.07" class="sl-perchoir"/></svg>`;
   requestAnimationFrame(() => el.classList.add('pret'));
