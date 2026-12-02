@@ -54,6 +54,25 @@ export async function initSalle(sb: SupabaseClient, prenom: string) {
   const h = new Date().getHours();
   document.getElementById('slSalut')!.innerHTML = `<span class="sl-date">Séance du ${esc(jour)}</span><span class="sl-bonjour">${h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour'} ${esc(prenom)}</span>`;
 
+  // Séance du jour : le bandeau passe en rouge, avec le nombre de présents et l'accès direct à l'appel
+  (async () => {
+    const debut = new Date(); debut.setHours(0, 0, 0, 0); const fin = new Date(debut.getTime() + 86400000);
+    const { data: ev } = await sb.from('events').select('id, title, starts_at, location').eq('published', true).is('annule_at', null).gte('starts_at', debut.toISOString()).lt('starts_at', fin.toISOString()).order('starts_at').limit(1).maybeSingle();
+    if (!ev) return;
+    const majPresents = async () => {
+      const { count } = await sb.from('presences').select('*', { count: 'exact', head: true }).eq('event_key', String(ev.id)).eq('statut', 'present');
+      const enCours = Date.now() >= new Date(ev.starts_at).getTime() - 15 * 60000;
+      const heure = new Date(ev.starts_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
+      document.getElementById('slSalut')!.innerHTML = `<span class="sl-date">${enCours ? '<span class="sl-pulse"></span>Séance en cours' : `Séance aujourd'hui à ${heure}`}${ev.location ? ` · ${esc(ev.location)}` : ''}</span>
+        <span class="sl-bonjour">${enCours ? `${count ?? 0} présent${(count ?? 0) > 1 ? 's' : ''}` : esc(prenom ? `Bonjour ${prenom}` : 'Bonjour')}</span>
+        <span class="sl-live-t">${esc(ev.title)}</span><span><button type="button" class="sl-live-b" id="slAppel">${enCours ? "Faire l'appel" : "Préparer l'appel"}</button></span>`;
+      document.getElementById('slAppel')!.addEventListener('click', () => ouvrir('appel'));
+    };
+    document.querySelector('.sl-hero')!.classList.add('sl-live');
+    await majPresents();
+    setInterval(() => { if (app.dataset.vue === 'accueil') majPresents(); }, 30000);
+  })().catch((e) => console.error(e));
+
   // Plan des commissions
   const plan = document.getElementById('slPlanGrille')!;
   const rendrePlan = () => {
