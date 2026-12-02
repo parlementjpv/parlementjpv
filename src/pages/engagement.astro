@@ -1,0 +1,80 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Mon engagement au bureau" noindex>
+  <div class="page-head"><div class="container" style="max-width:820px;">
+    <span class="eyebrow">Bureau du Parlement JPV</span>
+    <h1 id="egTitre">Mon engagement</h1>
+    <p class="lead" id="egLead">Chargement…</p>
+  </div></div>
+  <section class="section-tight"><div class="container" style="max-width:820px;" id="egBox"></div></section>
+</Base>
+<style is:global>
+  .eg-doc { border: 3px solid var(--nuit); padding: 28px 30px; background: var(--blanc); }
+  .eg-doc h2 { font-size: 1.15rem; margin: 22px 0 8px; } .eg-doc h2:first-child { margin-top: 0; }
+  .eg-doc p { margin: 0 0 8px; line-height: 1.55; }
+  .eg-mission { border-left: 5px solid var(--rouge); background: #fdf6f6; padding: 10px 14px; }
+  .eg-sign { margin-top: 24px; border: 3px solid var(--rouge); padding: 22px 24px; display: grid; gap: 14px; }
+  .eg-sign label.chk { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; line-height: 1.4; cursor: pointer; }
+  .eg-sign input[type=checkbox] { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--rouge); }
+  .eg-sign .sig { font-family: 'Brush Script MT', 'Segoe Script', cursive; font-size: 1.6rem; padding: 8px 12px; border: none; border-bottom: 2px solid var(--nuit); background: transparent; width: 100%; max-width: 420px; }
+  .eg-ok { border-left: 6px solid #1d7a46; background: #eef8f1; padding: 14px 18px; }
+  .eg-refus { margin-top: 18px; } .eg-refus summary { cursor: pointer; color: var(--gris); }
+  @media (max-width: 640px) { .eg-doc, .eg-sign { padding: 18px 16px; } }
+</style>
+<script>
+  import { requireMembre } from '../lib/auth';
+  import { esc } from '../lib/events';
+  import { postJSON } from '../lib/newsletter';
+  (async () => {
+    const m = await requireMembre(); if (!m) return;
+    const tok = m.session.access_token;
+    const box = document.getElementById('egBox')!, lead = document.getElementById('egLead')!, titre = document.getElementById('egTitre')!;
+    const r = await postJSON<any>('/api/engagement', { action: 'voir' }, tok);
+    if (!r.ok) { lead.textContent = r.error || 'Chargement impossible. Recharge la page.'; return; }
+    const d = r.data;
+    const doc = (arts: any[]) => `<div class="eg-doc">${arts.map((a: any, i: number) => `<h2>Article ${i + 1} — ${esc(a.t)}</h2>${a.p.map((x: string) => `<p${x.startsWith('Ma mission') ? ' class="eg-mission"' : ''}>${esc(x)}</p>`).join('')}`).join('')}</div>`;
+    if (!d.enAttente) {
+      if (d.signe) {
+        titre.textContent = 'Mon engagement au bureau';
+        lead.textContent = `Signé le ${new Date(d.signe.signe_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })} par ${d.signe.signature_nom}.`;
+        box.innerHTML = `<div class="eg-ok"><strong>Tu as signé ton engagement.</strong> <a href="/bureau/">Ouvrir l'espace bureau</a></div><div class="mt-2">${doc(d.articles)}</div>`;
+      } else { lead.textContent = "Tu n'as aucun engagement à signer."; box.innerHTML = '<p><a class="btn btn-outline" href="/compte/">Retour à mon espace</a></p>'; }
+      return;
+    }
+    titre.textContent = `Engagement de ${d.fonction}`;
+    lead.innerHTML = `${d.nommePar ? `${esc(d.nommePar)} t'a nommé·e` : 'Tu as été nommé·e'} <strong>${esc(d.fonction)}</strong> au bureau du Parlement JPV. Lis cet engagement, puis signe-le pour accepter tes fonctions : ton accès à l'espace bureau s'ouvrira aussitôt.`;
+    box.innerHTML = `${doc(d.articles)}
+      <form class="eg-sign" id="egForm">
+        <h2 style="margin:0;">Je signe mon engagement</h2>
+        <label class="chk"><input type="checkbox" name="lu" required /> J'ai lu cet engagement et j'accepte les fonctions de ${esc(d.fonction)}.</label>
+        <label class="chk"><input type="checkbox" name="confidentialite" required /> Je m'engage à garder pour moi toutes les informations auxquelles j'ai accès sur le site, pendant et après mon mandat.</label>
+        <label class="chk"><input type="checkbox" name="regles" required /> Je respecterai les règles de l'article 4 et la charte du Parlement JPV.</label>
+        <div class="field"><label for="egSig">Signature : écris ton prénom et ton nom (<strong>${esc(d.nom)}</strong>)</label><input id="egSig" class="sig" name="signature" required autocomplete="name" maxlength="120" /></div>
+        <p class="small muted" style="margin:0;">Fait le ${new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' })}. Ta signature, la date et l'heure sont enregistrées ; tu reçois une copie par email.</p>
+        <div><button class="btn btn-primary" type="submit">Je signe et j'accepte mes fonctions</button></div>
+        <p class="small" id="egErr" style="color:var(--rouge);margin:0;"></p>
+      </form>
+      <details class="eg-refus"><summary>Je ne souhaite pas ces fonctions</summary>
+        <form id="egRefus" class="form mt-1"><div class="field"><textarea name="motif" maxlength="1000" placeholder="Si tu veux, explique pourquoi (facultatif)"></textarea></div>
+        <button class="btn btn-outline btn-sm" type="submit">Refuser ces fonctions</button></form></details>`;
+    document.getElementById('egForm')!.addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = e.target as HTMLFormElement; const fd = new FormData(f); const btn = f.querySelector('button')!;
+      btn.disabled = true; btn.textContent = 'Signature…';
+      const s = await postJSON<any>('/api/engagement', { action: 'signer', id: d.id, lu: fd.has('lu'), confidentialite: fd.has('confidentialite'), regles: fd.has('regles'), signature: fd.get('signature') }, tok);
+      if (!s.ok) { document.getElementById('egErr')!.textContent = s.error || 'Signature impossible.'; btn.disabled = false; btn.textContent = "Je signe et j'accepte mes fonctions"; return; }
+      titre.textContent = 'Bienvenue au bureau !';
+      lead.textContent = "Ton engagement est signé et ton accès à l'espace bureau est ouvert. Une copie t'a été envoyée par email.";
+      box.innerHTML = `<div class="eg-ok"><strong>C'est signé.</strong></div><p class="mt-2"><a class="btn btn-primary" href="/bureau/">Ouvrir l'espace bureau</a></p>`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.getElementById('egRefus')!.addEventListener('submit', async (e) => {
+      e.preventDefault(); if (!confirm('Refuser ces fonctions ? Tu resteras simple membre du Parlement.')) return;
+      const fd = new FormData(e.target as HTMLFormElement);
+      const s = await postJSON<any>('/api/engagement', { action: 'refuser', id: d.id, motif: fd.get('motif') }, tok);
+      if (!s.ok) { alert(s.error || 'Impossible.'); return; }
+      titre.textContent = 'Fonctions refusées'; lead.textContent = "C'est noté : le bureau est prévenu. Tu restes membre du Parlement JPV.";
+      box.innerHTML = '<p><a class="btn btn-outline" href="/compte/">Retour à mon espace</a></p>';
+    });
+  })();
+</script>

@@ -1,3 +1,4 @@
+import { mailEngagement } from '../_shared/engagement.ts';
 import { admin, sendMail, json, esc, layout, button, SITE, FROM, cors, readJson, userFromRequest } from '../_shared/lib.ts';
 
 // Rappels internes du bureau.
@@ -109,7 +110,10 @@ Deno.serve(async (req) => {
       const { data: lock } = await db.from('sondages').update({ relance_at: new Date().toISOString() }).eq('id', s.id).is('relance_at', null).select('id');
       if (lock?.length) relances += await relanceSondage(db, s, seulement);
     }
-    return json(req, 200, { ok: true, ...bilan, relances });
+    // Engagements du bureau non signés depuis 3 jours : un rappel
+    const { data: eng } = await db.from('engagements_bureau').select('*').eq('statut', 'en_attente').is('relance_at', null).lt('created_at', new Date(Date.now() - 3 * 86400000).toISOString());
+    for (const e of eng || []) { await db.from('engagements_bureau').update({ relance_at: new Date().toISOString() }).eq('id', e.id); await mailEngagement(db, e.user_id, e.role, e.poste, e.nomme_par || '', true); }
+    return json(req, 200, { ok: true, ...bilan, relances, engagements: (eng || []).length });
   }
 
   const me = await userFromRequest(req);

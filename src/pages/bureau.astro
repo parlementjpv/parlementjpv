@@ -650,6 +650,7 @@ Message</pre></div>
     const sb = getSupabase();
     const me = await getProfile(session.user.id);
     if (!me || !['bureau', 'admin'].includes(me.role)) { document.getElementById('denied')!.style.display = ''; return; }
+    { const { data: att } = await sb.from('engagements_bureau').select('id').eq('user_id', session.user.id).eq('statut', 'en_attente').limit(1); if (att?.length) { location.replace('/engagement/'); return; } }
     document.getElementById('app')!.style.display = '';
     const isAdmin = me.role === 'admin';
     document.documentElement.classList.toggle('est-admin', isAdmin);
@@ -984,11 +985,17 @@ Message</pre></div>
     async function loadMembers() {
       const [{ data: mems }, { data: adhs }] = await Promise.all([
         sb.from('profiles').select('id, prenom, nom, classe, role, created_at, banni, poste').order('created_at', { ascending: false }),
-        Promise.resolve({ data: [] as any[] }),
+        isAdmin ? sb.from('engagements_bureau').select('user_id, statut, signe_at, created_at').in('statut', ['en_attente', 'signe', 'refuse']).order('created_at') : Promise.resolve({ data: [] as any[] }),
       ]);
+      const eng = new Map<string, any>(); for (const e of (adhs || [])) eng.set(e.user_id, e);
+      const chipEng = (p: any) => { if (!isAdmin || (p.role === 'membre' && !p.poste)) return ''; const e = eng.get(p.id);
+        if (!e) return ' <span class="pill" title="Membre du bureau nommé avant la mise en place des engagements">sans engagement</span>';
+        if (e.statut === 'signe') return ` <span class="pill" style="background:#e3f4e9;color:#1d7a46;" title="Engagement signé">signé le ${new Date(e.signe_at).toLocaleDateString('fr-FR')}</span>`;
+        if (e.statut === 'en_attente') return ` <span class="pill pill-gold" title="Accès bureau bloqué jusqu'à la signature">engagement à signer</span>`;
+        return ''; };
       const tbody = document.querySelector('#memTable tbody')!;
       tbody.innerHTML = (mems || []).map((p: any) => `<tr class="${p.banni ? 'banned' : ''}">
-        <td><strong>${esc(p.prenom)} ${esc(p.nom)}</strong>${p.banni ? ' <span class="pill pill-gold">banni</span>' : ''}</td><td>${esc(p.classe || '')}</td>
+        <td><strong>${esc(p.prenom)} ${esc(p.nom)}</strong>${p.banni ? ' <span class="pill pill-gold">banni</span>' : ''}${chipEng(p)}</td><td>${esc(p.classe || '')}</td>
         <td class="small admin-only">${contact(cMem.get(p.id))}</td>
         <td>${d(p.created_at)}</td>
         <td>${isAdmin && p.id !== session.user.id && !p.banni ? `<select class="role" data-id="${p.id}">${['membre', 'bureau', 'admin'].map((r) => `<option ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select>` : `<span class="pill">${p.role}</span>`}</td>
@@ -1010,13 +1017,14 @@ Message</pre></div>
       }));
       tbody.querySelectorAll<HTMLSelectElement>('.poste-sel').forEach((s0) => s0.addEventListener('change', async () => {
         s0.disabled = true;
-        const r = await postJSON<{ ancien: string | null }>('/api/set-role', { userId: s0.dataset.id, poste: s0.value || null }, session.access_token);
-        if (!r.ok) alert(r.error); else if (r.data.ancien) alert(`${r.data.ancien} n'est plus ${s0.value} : un poste n'a qu'un titulaire.`);
+        const r = await postJSON<{ ancien: string | null; engagement?: boolean }>('/api/set-role', { userId: s0.dataset.id, poste: s0.value || null }, session.access_token);
+        if (!r.ok) alert(r.error); else alert([r.data.ancien ? `${r.data.ancien} n'est plus ${s0.value} : un poste n'a qu'un titulaire.` : '', r.data.engagement ? "Un email lui demande d'accepter ses fonctions et de signer son engagement. Son accès au bureau s'ouvrira dès la signature." : ''].filter(Boolean).join('\n\n') || 'Poste enregistré.');
+        loadMembers();
         loadMembers();
       }));
       tbody.querySelectorAll<HTMLSelectElement>('.role').forEach((s0) => s0.addEventListener('change', async () => {
-        const r = await postJSON('/api/set-role', { userId: s0.dataset.id, role: s0.value }, session.access_token);
-        if (!r.ok) alert(r.error);
+        const r = await postJSON<any>('/api/set-role', { userId: s0.dataset.id, role: s0.value }, session.access_token);
+        if (!r.ok) alert(r.error); else { if (r.data?.engagement) alert("Un email lui demande d'accepter ses fonctions et de signer son engagement. Son accès au bureau s'ouvrira dès la signature."); loadMembers(); }
       }));
       tbody.querySelectorAll<HTMLButtonElement>('.del-user').forEach((b) => b.addEventListener('click', async () => {
         const p: any = (mems || []).find((x: any) => x.id === b.dataset.id);

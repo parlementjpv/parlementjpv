@@ -97,3 +97,6 @@ verify_jwt = false
 
 [functions.bureau-rappels]
 verify_jwt = false
+
+[functions.engagement]
+verify_jwt = false

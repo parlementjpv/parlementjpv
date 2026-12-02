@@ -1,0 +1,65 @@
+import { admin, json, userFromRequest, cors, readJson, sendMail, layout, esc, FROM, SITE, button, journal } from '../_shared/lib.ts';
+import { articles, fonctionDe, missionDe } from '../_shared/engagement.ts';
+
+// Engagement des membres du bureau : signer (ou refuser) ses fonctions.
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+
+async function mailAdmins(db: any, sujet: string, html: string) {
+  const { data: ad } = await db.from('profiles').select('id').eq('role', 'admin');
+  for (const a of ad || []) {
+    const { data: u } = await db.auth.admin.getUserById(a.id);
+    if (u?.user?.email) { try { await sendMail({ from: FROM, to: u.user.email, subject: sujet, html }); } catch (e) { console.error(e); } }
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
+  const me = await userFromRequest(req);
+  if (!me) return json(req, 401, { error: 'Connecte-toi pour signer ton engagement.' });
+  const b = (await readJson(req)) || {};
+  const db = admin();
+  const { data: e } = await db.from('engagements_bureau').select('*').eq('user_id', me.user.id).eq('statut', 'en_attente').order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const nom = `${me.profile?.prenom || ''} ${me.profile?.nom || ''}`.trim();
+
+  if (b.action === 'voir' || !b.action) {
+    if (!e) {
+      const { data: der } = await db.from('engagements_bureau').select('statut, signe_at, poste, role, signature_nom, version').eq('user_id', me.user.id).eq('statut', 'signe').order('signe_at', { ascending: false }).limit(1).maybeSingle();
+      return json(req, 200, { ok: true, enAttente: false, signe: der || null, articles: der ? articles(fonctionDe(der.role, der.poste), missionDe(der.poste), der.role) : null });
+    }
+    return json(req, 200, { ok: true, enAttente: true, id: e.id, nom, fonction: fonctionDe(e.role, e.poste), poste: e.poste, role: e.role, nommePar: e.nomme_par, date: e.created_at, articles: articles(fonctionDe(e.role, e.poste), missionDe(e.poste), e.role) });
+  }
+  if (!e || e.id !== b.id) return json(req, 400, { error: "Aucun engagement en attente : recharge la page." });
+
+  if (b.action === 'signer') {
+    if (!b.lu || !b.confidentialite || !b.regles) return json(req, 400, { error: 'Coche les trois engagements avant de signer.' });
+    const sig = String(b.signature || '').trim().slice(0, 120);
+    if (norm(sig) !== norm(nom)) return json(req, 400, { error: `Pour signer, écris exactement ton prénom et ton nom : ${nom}` });
+    const quand = new Date().toISOString();
+    const { error } = await db.from('engagements_bureau').update({ statut: 'signe', signature_nom: sig, signe_at: quand, ip: (req.headers.get('x-forwarded-for') || '').split(',')[0].trim().slice(0, 60) || null, appareil: (req.headers.get('user-agent') || '').slice(0, 200) }).eq('id', e.id).eq('statut', 'en_attente');
+    if (error) return json(req, 500, { error: error.message });
+    const fonction = fonctionDe(e.role, e.poste); const art = articles(fonction, missionDe(e.poste), e.role);
+    const date = new Date(quand).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Paris' });
+    const texte = art.map((a, i) => `<p style="margin:14px 0 4px;"><strong>Article ${i + 1} — ${esc(a.t)}</strong></p>${a.p.map((x) => `<p style="margin:0 0 6px;font-size:14px;">${esc(x)}</p>`).join('')}`).join('');
+    try {
+      await sendMail({ from: FROM, to: me.user.email!, subject: `Ton engagement de ${fonction} est signé — bienvenue au bureau`, html: layout({ title: `Bienvenue au bureau, ${esc(me.profile?.prenom || '')} !`, body:
+        `<p>Tu as accepté tes fonctions de <strong>${esc(fonction)}</strong> et signé ton engagement le ${esc(date)}. Ton accès à l'espace bureau est ouvert.</p>${button(`${SITE}/bureau/`, "Ouvrir l'espace bureau")}
+         <p style="margin-top:22px;font-size:13px;color:#5d6477;">Garde cet email : c'est ta copie de l'engagement.</p>
+         <div style="border:1px solid #d9dce4;border-radius:8px;padding:6px 18px 14px;">${texte}<p style="margin:16px 0 0;font-size:14px;">Signé électroniquement par <strong>${esc(sig)}</strong>, le ${esc(date)}.</p></div>` }) });
+    } catch (x) { console.error(x); }
+    await journal(me.user.id, 'Membres', `a signé son engagement de ${fonction}`);
+    await mailAdmins(db, `${nom} a signé son engagement (${fonction})`, layout({ title: 'Engagement signé', body: `<p><strong>${esc(nom)}</strong> a accepté ses fonctions de <strong>${esc(fonction)}</strong> et signé son engagement le ${esc(date)}. Son accès à l'espace bureau est ouvert.</p>` }));
+    return json(req, 200, { ok: true });
+  }
+
+  if (b.action === 'refuser') {
+    const motif = String(b.motif || '').trim().slice(0, 1000) || null;
+    await db.from('engagements_bureau').update({ statut: 'refuse', refuse_at: new Date().toISOString(), motif_refus: motif }).eq('id', e.id);
+    // Retour au statut de simple membre
+    await db.from('profiles').update({ role: me.profile?.role_reel === 'admin' && e.role !== 'admin' ? 'admin' : 'membre', poste: null }).eq('id', me.user.id);
+    const fonction = fonctionDe(e.role, e.poste);
+    await journal(me.user.id, 'Membres', `a refusé les fonctions de ${fonction}`);
+    await mailAdmins(db, `${nom} refuse les fonctions de ${fonction}`, layout({ title: 'Fonctions refusées', body: `<p><strong>${esc(nom)}</strong> a refusé les fonctions de <strong>${esc(fonction)}</strong>. Son rôle est repassé à « membre »${e.poste ? ' et le poste est de nouveau libre' : ''}.</p>${motif ? `<p style="border-left:4px solid #d62839;padding-left:12px;white-space:pre-wrap;">${esc(motif)}</p>` : ''}${button(`${SITE}/bureau/#membres`, 'Voir les membres')}` }));
+    return json(req, 200, { ok: true });
+  }
+  return json(req, 400, { error: 'Action inconnue.' });
+});

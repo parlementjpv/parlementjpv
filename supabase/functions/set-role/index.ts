@@ -1,4 +1,5 @@
 import { admin, json, userFromRequest, cors, readJson, sendMail, layout, esc, FROM, journal } from '../_shared/lib.ts';
+import { creerEngagement } from '../_shared/engagement.ts';
 
 const POSTES = ['Président·e', 'Vice-président·e', 'Secrétaire général·e', 'Trésorier·e', 'Responsable Débat', 'Responsable Éloquence', 'Responsable Conférences', 'Responsable Visites', 'Responsable Communication'];
 
@@ -11,7 +12,8 @@ Deno.serve(async (req) => {
   if (me.profile?.role !== 'admin') return json(req, 403, { error: 'Réservé aux administrateurs.' });
   const b = await readJson(req); if (!b?.userId) return json(req, 400, { error: 'Requête invalide' });
   const db = admin();
-  const { data: cible } = await db.from('profiles').select('role, banni').eq('id', b.userId).maybeSingle();
+  const { data: cible } = await db.from('profiles').select('role, banni, poste').eq('id', b.userId).maybeSingle();
+  const parNom = [me.profile?.prenom, me.profile?.nom].filter(Boolean).join(' ');
   if (!cible) return json(req, 404, { error: 'Compte introuvable.' });
 
   // Démettre quelqu'un de ses fonctions : plus de poste, plus d'accès bureau, prévenu par email
@@ -21,6 +23,7 @@ Deno.serve(async (req) => {
     if (!p || (p.role === 'membre' && !p.poste)) return json(req, 400, { error: "Cette personne n'a aucune fonction." });
     const { error } = await db.from('profiles').update({ role: 'membre', poste: null }).eq('id', b.userId);
     if (error) return json(req, 500, { error: error.message });
+    await db.from('engagements_bureau').update({ statut: 'annule' }).eq('user_id', b.userId).eq('statut', 'en_attente');
     const { data: adh } = await db.from('adhesions').select('email').eq('user_id', b.userId).maybeSingle();
     if (adh?.email) {
       try {
@@ -52,15 +55,22 @@ Deno.serve(async (req) => {
     const { error } = await db.from('profiles').update(maj).eq('id', b.userId);
     if (error) return json(req, 500, { error: error.message });
     const { data: qn } = await db.from('profiles').select('prenom, nom').eq('id', b.userId).maybeSingle();
+    // Nouveau poste : engagement à signer (email de nomination), accès bureau bloqué d'ici là
+    let engagement = false;
+    if (poste && poste !== cible.poste && b.userId !== me.user.id) engagement = await creerEngagement(db, b.userId, (maj.role as string) ?? cible.role, poste, parNom);
     await journal(me.user.id, 'Membres', poste ? `a nommé ${qn?.prenom} ${qn?.nom} ${poste}${ancien ? ` (à la place de ${ancien})` : ''}` : `a retiré le poste de ${qn?.prenom} ${qn?.nom}`);
-    return json(req, 200, { ok: true, ancien, role: maj.role ?? cible.role });
+    return json(req, 200, { ok: true, ancien, role: maj.role ?? cible.role, engagement });
   }
 
   if (!['membre', 'bureau', 'admin'].includes(b.role)) return json(req, 400, { error: 'Rôle invalide.' });
   if (b.userId === me.user.id && b.role !== 'admin') return json(req, 400, { error: 'Tu ne peux pas retirer ton propre rôle admin.' });
   const { error } = await db.from('profiles').update({ role: b.role, ...(b.role === 'membre' ? { poste: null } : {}) }).eq('id', b.userId);
   if (error) return json(req, 500, { error: error.message });
+  // Accès au bureau (ou passage admin) : engagement à signer ; retour à « membre » : engagement en attente annulé
+  let engagement = false;
+  if (b.role === 'membre') await db.from('engagements_bureau').update({ statut: 'annule' }).eq('user_id', b.userId).eq('statut', 'en_attente');
+  else if (b.role !== cible.role && b.userId !== me.user.id) engagement = await creerEngagement(db, b.userId, b.role, cible.poste, parNom);
   const { data: qr } = await db.from('profiles').select('prenom, nom').eq('id', b.userId).maybeSingle();
-  await journal(me.user.id, 'Membres', `a donné le rôle « ${b.role} » à ${qr?.prenom} ${qr?.nom}`);
-  return json(req, 200, { ok: true });
+  await journal(me.user.id, 'Membres', `a donné le rôle « ${b.role} » à ${qr?.prenom} ${qr?.nom}${engagement ? ' (engagement envoyé)' : ''}`);
+  return json(req, 200, { ok: true, engagement });
 });

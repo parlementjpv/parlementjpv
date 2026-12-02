@@ -30,6 +30,11 @@ export async function userFromRequest(req: Request) {
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return null;
   const { data: profile } = await db.from('profiles').select('*').eq('id', data.user.id).maybeSingle();
+  // Nouveau membre du bureau qui n'a pas encore signé son engagement : accès d'un simple membre
+  if (profile && ['bureau', 'admin'].includes(profile.role)) {
+    const { data: att } = await db.from('engagements_bureau').select('id').eq('user_id', data.user.id).eq('statut', 'en_attente').limit(1);
+    if (att?.length) { profile.role_reel = profile.role; profile.role = 'membre'; profile.engagement_en_attente = true; }
+  }
   return { user: data.user, profile };
 }
 

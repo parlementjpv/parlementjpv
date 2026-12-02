@@ -122,6 +122,9 @@ import ClasseChamps from '../components/ClasseChamps.astro';
     </section>
   </div></section>
 </Base>
+<style>
+  .eg-banniere { display: block; background: var(--rouge); color: #fff; padding: 14px 20px; text-decoration: none; line-height: 1.45; } .eg-banniere:hover { filter: brightness(1.05); }
+</style>
 <style is:global>
   .me-head { background: var(--nuit); color: #fff; border-bottom: 6px solid var(--rouge); }
   .me-head-in { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; padding-top: clamp(28px, 5vw, 48px); padding-bottom: clamp(22px, 4vw, 34px); }
@@ -228,6 +231,10 @@ import ClasseChamps from '../components/ClasseChamps.astro';
     const session = await requireSession(); if (!session) return;
     const sb = getSupabase();
     const p = await getProfile(session.user.id);
+    { const { data: att } = await sb.from('engagements_bureau').select('poste, role').eq('user_id', session.user.id).eq('statut', 'en_attente').limit(1);
+      if (att?.length) { const ban = document.createElement('a'); ban.href = '/engagement/'; ban.className = 'eg-banniere';
+        ban.innerHTML = `<strong>Le bureau t'a confié une fonction${att[0].poste ? ` : ${att[0].poste}` : ''}.</strong> Lis et signe ton engagement pour l'accepter et ouvrir ton accès à l'espace bureau →`;
+        document.querySelector('main')?.prepend(ban); } }
     document.getElementById('hello')!.textContent = p?.prenom ? `Bonjour ${p.prenom}` : 'Mon espace';
     if ((p as any)?.poste) document.getElementById('hello')!.insertAdjacentHTML('beforeend', ` <span class="poste-badge" style="font-size:1rem;vertical-align:middle;letter-spacing:0;background:var(--rouge);color:#fff;">${String((p as any).poste).replace(/[<>&]/g, '')}</span>`);
     if (p && ['bureau', 'admin'].includes(p.role)) document.getElementById('bureauLink')!.classList.remove('hidden');
