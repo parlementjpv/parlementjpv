@@ -7,7 +7,9 @@ import Base from '../layouts/Base.astro';
     <a class="btn btn-outline btn-sm" href="/compte">← Mon espace</a>
   </div></div>
   <section class="section" id="app" style="display:none;"><div class="container">
-    <div class="tdb" id="tdb" aria-label="En un coup d'œil"></div>
+    <div class="bu-app" id="buApp" data-vue="accueil">
+    <aside class="bu-side" id="buSide" aria-label="Rubriques du bureau">
+    <button type="button" class="bu-home actif" id="buHome">Accueil</button>
     <div class="bu-cherche" id="buCherche"><input id="buQ" type="search" placeholder="Chercher une rubrique (ex. sondage, appel, PDF…)" aria-label="Chercher une rubrique" autocomplete="off" /></div>
     <nav class="bu-menu" id="buMenu" aria-label="Menu du bureau">
       <section class="bu-group"><h2 class="bu-group-t">Séances</h2><div class="bu-tiles">
@@ -48,7 +50,10 @@ import Base from '../layouts/Base.astro';
       </div></section>
     </nav>
     <p class="small muted hidden" id="buRien">Aucune rubrique ne correspond.</p>
-    <div class="bu-bar hidden" id="buBar"><div class="bu-bar-l"><button class="btn btn-outline btn-sm" id="buBack" type="button">← Menu</button><h2 id="buTitle"></h2><select id="buJump" aria-label="Aller à une autre rubrique"></select></div><div class="bu-voisins" id="buVoisins"></div></div>
+    </aside>
+    <div class="bu-main" id="buMain">
+    <div class="tdb" id="tdb" aria-label="En un coup d'œil"></div>
+    <div class="bu-bar hidden" id="buBar"><div class="bu-bar-l"><button class="btn btn-outline btn-sm" id="buBack" type="button">← Bureau</button><div class="bu-titre"><h2 id="buTitle"></h2><p id="buDesc"></p></div><select id="buJump" aria-label="Aller à une autre rubrique"></select></div></div>
     <div class="panel hidden" id="tab-cand"><div class="card" style="overflow:auto;"><p class="small muted">Écris d'abord un message (facultatif), puis accepte ou refuse : le candidat reçoit automatiquement un email avec ta réponse et ton message, et la candidature passe dans les archives.</p><div id="candMsg"></div><table class="table" id="candTable"><thead><tr><th>Date</th><th>Candidat·e</th><th>Poste</th><th>Motivation</th><th>Message au candidat</th><th>Décision</th></tr></thead><tbody></tbody></table></div></div>
     <div class="panel hidden" id="tab-archives"><div class="card" style="overflow:auto;"><p class="small muted">Candidatures traitées, conservées. « Rouvrir » la remet dans les candidatures à traiter (sans envoyer d'email).</p><table class="table" id="archTable"><thead><tr><th>Décision</th><th>Candidat·e</th><th>Poste</th><th>Motivation</th><th>Message envoyé</th><th></th></tr></thead><tbody></tbody></table></div></div>
 
@@ -415,6 +420,7 @@ Message</pre></div>
     </div>
     <div class="panel hidden" id="tab-msg"><div class="card" style="overflow:auto;"><table class="table" id="msgTable"><thead><tr><th>Date</th><th>De</th><th>Sujet</th><th>Message</th><th></th></tr></thead><tbody></tbody></table></div></div>
     <div class="panel hidden" id="tab-membres"><div class="card" style="overflow:auto;"><p class="small muted">Seul un <strong>admin</strong> peut changer les rôles, bannir ou supprimer un compte. Le rôle « bureau » donne accès à cette page. Un compte banni ne peut plus se connecter. Le <strong>poste</strong> (Président·e…) s'affiche à côté du nom partout sur le site et met à jour automatiquement la page « Qui sommes-nous » ; donner un poste donne aussi accès à l'espace bureau. Un poste n'a qu'un titulaire : l'attribuer à quelqu'un le retire au précédent. Les admins peuvent recevoir par email (fichier chiffré) le certificat de membre de chacun (colonne « Certificat »).</p><table class="table" id="memTable"><thead><tr><th>Nom</th><th>Classe</th><th class="admin-only">Contact</th><th>Inscrit le</th><th>Rôle</th><th>Poste au bureau</th><th class="cert-col">Certificat</th><th></th></tr></thead><tbody></tbody></table></div></div>
+    </div></div>
   </div></section>
   <section class="section" id="denied" style="display:none;"><div class="container narrow center"><h2>Accès réservé</h2><p class="muted">Cette page est réservée aux membres du bureau.</p><a class="btn btn-outline" href="/compte">Retour à mon espace</a></div></section>
 </Base>
@@ -447,6 +453,37 @@ Message</pre></div>
   .tb-gagne { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .nb-apercu { display: grid; gap: 2px; padding: 12px 14px; border: 2px solid var(--nuit); background: var(--pierre); font-size: 0.95rem; }
   .nb-app { font-size: 0.75rem; font-weight: 800; color: var(--rouge); }
+  /* Mise en page application : barre latérale + contenu */
+  .bu-app { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 36px; align-items: start; }
+  .bu-side { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; padding-right: 6px; display: grid; gap: 4px; align-content: start; scrollbar-width: thin; }
+  .bu-side .bu-cherche { margin: 0 0 8px; } .bu-side .bu-cherche input { max-width: none; padding: 8px 12px; font-size: .92rem; }
+  .bu-home, #buMenu .bu-tile { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 0; padding: 7px 10px 7px 12px; border: 0; border-left: 3px solid transparent; background: none; color: var(--nuit); font: inherit; font-size: .95rem; font-weight: 600; text-align: left; cursor: pointer; box-shadow: none; transform: none; }
+  .bu-home { font-size: 1rem; font-weight: 800; margin-bottom: 6px; }
+  .bu-home:hover, #buMenu .bu-tile:hover { background: var(--pierre); }
+  .bu-home.actif, #buMenu .bu-tile.actif { background: var(--nuit); color: var(--blanc); border-left-color: var(--rouge); }
+  #buMenu { display: grid !important; gap: 14px !important; }
+  #buMenu .bu-group-t { font-size: .8rem; font-weight: 700; color: var(--gris); margin: 0 0 4px 12px; letter-spacing: 0; text-transform: none; }
+  #buMenu .bu-tiles { display: grid !important; grid-template-columns: 1fr !important; gap: 1px !important; }
+  #buMenu .bu-tile-t { font-size: inherit !important; padding: 0 !important; display: inline; }
+  #buMenu .bu-tile-d, #buMenu .bu-go { display: none !important; }
+  #buMenu .bu-count { position: static !important; order: 2; font-size: .8rem !important; font-weight: 700; min-width: 22px; padding: 1px 7px; text-align: center; background: var(--pierre); color: var(--nuit); border-radius: 999px; line-height: 1.5; }
+  #buMenu .bu-count:empty, #buMenu .bu-count.zero { display: none; }
+  #buMenu .bu-tile.actif .bu-count { background: var(--rouge); color: #fff; }
+  .bu-main { min-width: 0; }
+  .bu-bar { position: static !important; border-bottom: 3px solid var(--nuit) !important; padding: 0 0 12px !important; margin-bottom: 22px !important; }
+  .bu-titre { flex: 1; min-width: 0; } .bu-titre h2 { margin: 0; font-size: 1.7rem !important; } .bu-titre p { margin: 4px 0 0; color: var(--gris); font-size: .95rem; }
+  #buBack, #buJump { display: none; }
+  @media (max-width: 900px) {
+    .bu-app { grid-template-columns: 1fr; gap: 0; }
+    .bu-side { position: static; max-height: none; overflow: visible; }
+    .bu-app[data-vue="rubrique"] .bu-side { display: none; }
+    .bu-app[data-vue="accueil"] .bu-main .tdb { margin-bottom: 18px; }
+    .bu-app[data-vue="accueil"] { display: flex; flex-direction: column-reverse; }
+    #buBack, #buJump { display: inline-block; }
+    .bu-bar { position: sticky !important; top: 56px; background: var(--blanc); padding-top: 8px !important; z-index: 20; }
+    .bu-titre h2 { font-size: 1.3rem !important; } .bu-titre p { display: none; }
+    .bu-home, #buMenu .bu-tile { padding: 11px 12px; font-size: 1rem; border-bottom: 1px solid var(--pierre); }
+  }
   /* Menu compact */
   .bu-menu { gap: 22px !important; }
   #buMenu .bu-tile { min-height: 0; padding: 14px 16px 12px; gap: 3px; border-width: 2px; border-left-width: 7px; }
@@ -466,7 +503,7 @@ Message</pre></div>
   .sd-part summary { cursor: pointer; font-weight: 600; } .sd-part-g { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
   .sd-part-g ul { margin: 4px 0 0; padding-left: 18px; color: var(--nuit); } .sd-oui { color: #1d7a46; } .sd-non { color: var(--rouge); }
   @media (max-width: 640px) { .sd-part-g { grid-template-columns: 1fr; } .bu-bar { top: 56px; } #buJump { max-width: 100%; flex: 1; } }
-  .tdb { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .tdb { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 28px; }
   .tdb-c { display: grid; align-content: start; gap: 4px; text-align: left; padding: 16px 18px; border: 2px solid var(--nuit); background: var(--nuit); color: var(--blanc); font: inherit; cursor: pointer; transition: transform .15s ease; }
   .tdb-c:hover { transform: translateY(-2px); }
   .tdb-c:focus-visible { outline: 3px solid var(--rouge); outline-offset: 3px; }
@@ -687,20 +724,26 @@ Message</pre></div>
     // Tabs
     // Menu du bureau : grandes cases ; chaque case ouvre sa section, « ← Menu du bureau » revient
     const menu = document.getElementById('buMenu')!, bar = document.getElementById('buBar')!;
+    const appEl = document.getElementById('buApp')!;
     const ouvrir = (k: string | null, push = true) => {
       const tile = k ? document.querySelector<HTMLButtonElement>(`.bu-tile[data-tab="${k}"]`) : null;
       document.querySelectorAll('.panel').forEach((p) => p.classList.add('hidden'));
-      if (!tile) { menu.classList.remove('hidden'); document.getElementById('tdb')?.classList.remove('hidden'); document.getElementById('buCherche')?.classList.remove('hidden'); bar.classList.add('hidden'); if (push) history.pushState(null, '', location.pathname); return; }
-      menu.classList.add('hidden'); document.getElementById('tdb')?.classList.add('hidden'); bar.classList.remove('hidden');
-      document.getElementById('buTitle')!.textContent = tile.querySelector('.bu-tile-t')!.textContent;
+      document.querySelectorAll('.bu-tile.actif, .bu-home.actif').forEach((t) => t.classList.remove('actif'));
+      if (!tile) {
+        appEl.dataset.vue = 'accueil'; document.getElementById('buHome')!.classList.add('actif');
+        document.getElementById('tdb')?.classList.remove('hidden'); bar.classList.add('hidden');
+        if (push) history.pushState(null, '', location.pathname); window.scrollTo({ top: 0 }); return;
+      }
+      appEl.dataset.vue = 'rubrique'; tile.classList.add('actif');
+      document.getElementById('tdb')?.classList.add('hidden'); bar.classList.remove('hidden');
+      document.getElementById('buTitle')!.textContent = tile.querySelector('.bu-tile-t')!.childNodes[0].textContent!.trim();
+      document.getElementById('buDesc')!.textContent = tile.querySelector('.bu-tile-d')?.textContent || '';
       document.getElementById(`tab-${k}`)!.classList.remove('hidden');
-      document.getElementById('buCherche')?.classList.add('hidden'); document.getElementById('buRien')?.classList.add('hidden');
       (document.getElementById('buJump') as HTMLSelectElement).value = k!;
-      const grp = tile.closest('.bu-group')!;
-      document.getElementById('buVoisins')!.innerHTML = [...grp.querySelectorAll<HTMLButtonElement>('.bu-tile')].map((t) => `<button type="button" data-tab="${t.dataset.tab}" class="${t.dataset.tab === k ? 'actif' : ''}">${t.querySelector('.bu-tile-t')!.childNodes[0].textContent!.trim()}</button>`).join('');
       if (push) history.pushState(null, '', `#${k}`);
-      window.scrollTo({ top: menu.parentElement!.offsetTop - 80 });
+      window.scrollTo({ top: 0 });
     };
+    document.getElementById('buHome')!.addEventListener('click', () => ouvrir(null));
     document.querySelectorAll<HTMLButtonElement>('.bu-tile').forEach((t) => t.addEventListener('click', () => ouvrir(t.dataset.tab!)));
     document.getElementById('buBack')!.addEventListener('click', () => ouvrir(null));
     // « Aller à… » : toutes les rubriques visibles, par groupe
@@ -708,7 +751,6 @@ Message</pre></div>
     const remplirJump = () => { jump.innerHTML = [...document.querySelectorAll<HTMLElement>('#buMenu .bu-group:not(.hidden)')].map((g) => `<optgroup label="${g.querySelector('.bu-group-t')!.textContent}">${[...g.querySelectorAll<HTMLButtonElement>('.bu-tile')].map((t) => `<option value="${t.dataset.tab}">${t.querySelector('.bu-tile-t')!.childNodes[0].textContent!.trim()}</option>`).join('')}</optgroup>`).join(''); };
     remplirJump(); setTimeout(remplirJump, 1500);
     jump.addEventListener('change', () => ouvrir(jump.value));
-    document.getElementById('buVoisins')!.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b) ouvrir(b.dataset.tab!); });
     // Recherche dans le menu
     const q = document.getElementById('buQ') as HTMLInputElement;
     q.addEventListener('input', () => {
