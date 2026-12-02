@@ -33,9 +33,13 @@ function habillerVides(racine: ParentNode) {
     if (!t || t.length > 140 || !VIDE.test(t)) return;
     if (el.children.length === 1 && el.children[0].tagName !== 'EM' && el.children[0].tagName !== 'SPAN') return;
     el.dataset.fnVide = '1';
-    const panel = el.closest('.panel'); const form = panel?.querySelector<HTMLFormElement>('form');
-    const champ = form?.querySelector<HTMLElement>('input:not([type=hidden]):not([type=checkbox]):not([type=search]), textarea');
-    el.innerHTML = `<div class="fn-vide">${DESSIN}<p>${esc(t)}</p>${champ && !form!.contains(el) ? '<button type="button" class="btn btn-outline btn-sm fn-vide-b">Créer maintenant</button>' : ''}</div>`;
+    // Le bouton vise d'abord le champ du même bloc (ex. la zone de message de la discussion), sinon le formulaire de la rubrique
+    const SEL = 'input:not([type=hidden]):not([type=checkbox]):not([type=search]):not([type=file]), textarea';
+    const bloc = el.closest('.card, section, .grid > div');
+    const champs = (r: ParentNode | null | undefined) => [...(r?.querySelectorAll<HTMLElement>(SEL) || [])].filter((c) => !el.contains(c));
+    const champ = champs(bloc)[0] || champs(el.closest('.panel')?.querySelector('form'))[0];
+    const libelle = /message|écri/i.test(((champ as HTMLInputElement)?.placeholder || '') + ' ' + t) ? 'Écrire un message' : 'Créer maintenant';
+    el.innerHTML = `<div class="fn-vide">${DESSIN}<p>${esc(t)}</p>${champ ? `<button type="button" class="btn btn-outline btn-sm fn-vide-b">${libelle}</button>` : ''}</div>`;
     el.querySelector('.fn-vide-b')?.addEventListener('click', () => { champ!.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => champ!.focus(), 350); });
   });
 }
