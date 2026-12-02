@@ -1,4 +1,4 @@
-import { admin, json, userFromRequest, cors, readJson, sendMail, layout, esc, FROM, SITE, button, journal } from '../_shared/lib.ts';
+import { FONDATEUR, admin, json, userFromRequest, cors, readJson, sendMail, layout, esc, FROM, SITE, button, journal } from '../_shared/lib.ts';
 import { articles, fonctionDe, missionDe, pdfEngagement } from '../_shared/engagement.ts';
 import { slug } from '../_shared/pdf.ts';
 
@@ -13,6 +13,21 @@ async function mailAdmins(db: any, sujet: string, html: string, test = false, at
     const { data: u } = await db.auth.admin.getUserById(a.id);
     if (u?.user?.email) { try { await sendMail({ from: FROM, to: u.user.email, subject: sujet, html, attachments }); } catch (e) { console.error(e); } }
   }
+}
+
+/** Mot de bienvenue personnel du fondateur, envoyé à chaque nouveau membre du bureau qui signe. */
+async function motDuFondateur(to: string, prenom: string, fonction: string) {
+  const GUSTAVE = 'gustave.jeannin@gmail.com';
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f2a44;max-width:600px;">
+<p>Bonjour ${esc(prenom)},</p>
+<p>Je me présente : je m'appelle Gustave Jeannin, et c'est moi qui ai créé le Parlement JPV en 2024, quand j'étais élève au lycée Jean-Pierre Vernant. Je voulais un lieu où l'on apprend à débattre, à argumenter et à décider ensemble, et je suis heureux de voir que l'instance continue de grandir.</p>
+<p>Tu viens d'accepter les fonctions de <strong>${esc(fonction)}</strong>, et je tenais à t'écrire personnellement pour te souhaiter la bienvenue au bureau.</p>
+<p>Le Parlement, c'est maintenant à vous de le faire vivre : de choisir les sujets, d'organiser les séances, d'embarquer de nouveaux élèves et d'y apporter vos idées. Vous avez toute ma confiance pour lui donner votre propre élan.</p>
+<p>Je continue de m'occuper du site et je reste disponible. Si tu as une question, une idée, un souci avec le site ou simplement besoin d'un conseil, n'hésite surtout pas à m'écrire : il suffit de répondre à cet email, ou de m'écrire à <a href="mailto:${GUSTAVE}" style="color:#0f1f4b;">${GUSTAVE}</a>.</p>
+<p>Je te souhaite un très beau mandat !</p>
+<p style="margin-top:22px;">Gustave Jeannin<br><span style="color:#d62839;font-weight:700;font-size:13.5px;">Fondateur du Parlement JPV</span><br><span style="color:#5d6477;font-size:13px;">${GUSTAVE} · parlementjpv.fr</span></p>
+</div>`;
+  try { await sendMail({ from: `Gustave Jeannin <${Deno.env.get('SMTP_USER') || 'contact@parlementjpv.fr'}>`, to, replyTo: GUSTAVE, subject: `Bienvenue au bureau, ${prenom} !`, html, brut: true } as any); } catch (e) { console.error('mot fondateur', e); }
 }
 
 Deno.serve(async (req) => {
@@ -56,6 +71,7 @@ Deno.serve(async (req) => {
          <p style="margin-top:22px;font-size:13px;color:#5d6477;">Garde cet email : ton engagement signé est joint en PDF, et recopié ci-dessous.</p>
          <div style="border:1px solid #d9dce4;border-radius:8px;padding:6px 18px 14px;">${texte}<p style="margin:16px 0 0;font-size:14px;">Signé électroniquement par <strong>${esc(sig)}</strong>, le ${esc(date)}.</p></div>` }), attachments: pj });
     } catch (x) { console.error(x); }
+    if (me.user.id !== FONDATEUR) await motDuFondateur(me.user.email!, me.profile?.prenom || '', fonction);
     await journal(me.user.id, 'Membres', `a signé son engagement de ${fonction}`);
     await mailAdmins(db, `${nom} a signé son engagement (${fonction})`, layout({ title: 'Engagement signé', body: `<p><strong>${esc(nom)}</strong> a accepté ses fonctions de <strong>${esc(fonction)}</strong> et signé son engagement le ${esc(date)}. Son accès à l'espace bureau est ouvert. L'engagement signé est joint en PDF.</p>` }), test, pj);
     return json(req, 200, { ok: true });
