@@ -2,11 +2,11 @@
 import Base from '../layouts/Base.astro';
 ---
 <Base title="Espace bureau" noindex>
-  <div class="page-head"><div class="container flex between">
-    <div><span class="eyebrow">Bureau</span><h1>Tableau de bord</h1></div>
+  <div class="bu-head"><div class="container bu-large flex between">
+    <h1>Espace bureau</h1>
     <a class="btn btn-outline btn-sm" href="/compte">← Mon espace</a>
   </div></div>
-  <section class="section" id="app" style="display:none;"><div class="container">
+  <section class="section bu-section" id="app" style="display:none;"><div class="container bu-large">
     <div class="bu-app" id="buApp" data-vue="accueil">
     <aside class="bu-side" id="buSide" aria-label="Rubriques du bureau">
     <button type="button" class="bu-home actif" id="buHome">Accueil</button>
@@ -454,6 +454,11 @@ Message</pre></div>
   .nb-apercu { display: grid; gap: 2px; padding: 12px 14px; border: 2px solid var(--nuit); background: var(--pierre); font-size: 0.95rem; }
   .nb-app { font-size: 0.75rem; font-weight: 800; color: var(--rouge); }
   /* Mise en page application : barre latérale + contenu */
+  .bu-large { max-width: 1340px; }
+  .bu-head { border-bottom: 3px solid var(--nuit); padding: 22px 0 16px; }
+  .bu-head h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); }
+  .bu-section { padding-top: 28px !important; }
+  #buTitle { font-size: 1.8rem !important; line-height: 1.1; }
   .bu-app { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 36px; align-items: start; }
   .bu-side { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; padding-right: 6px; display: grid; gap: 4px; align-content: start; scrollbar-width: thin; }
   .bu-side .bu-cherche { margin: 0 0 8px; } .bu-side .bu-cherche input { max-width: none; padding: 8px 12px; font-size: .92rem; }
@@ -481,7 +486,7 @@ Message</pre></div>
     .bu-app[data-vue="accueil"] { display: flex; flex-direction: column-reverse; }
     #buBack, #buJump { display: inline-block; }
     .bu-bar { position: sticky !important; top: 56px; background: var(--blanc); padding-top: 8px !important; z-index: 20; }
-    .bu-titre h2 { font-size: 1.3rem !important; } .bu-titre p { display: none; }
+    #buTitle { font-size: 1.3rem !important; } .bu-titre p { display: none; }
     .bu-home, #buMenu .bu-tile { padding: 11px 12px; font-size: 1rem; border-bottom: 1px solid var(--pierre); }
   }
   /* Menu compact */
