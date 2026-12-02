@@ -420,6 +420,17 @@ export async function genererDocument(db: ReturnType<typeof admin>, b: any, aute
       fichier = `reunion-bureau-${slug(r.titre)}-${String(r.quand).slice(0, 10)}.pdf`; quoi = `le compte rendu de la réunion « ${r.titre} »`;
     }
 
+    else if (b.type === 'engagements') {
+      const { pdfEngagement } = await import('./engagement.ts');
+      const { data: es } = await db.from('engagements_bureau').select('*').eq('statut', 'signe').order('signe_at', { ascending: false });
+      const { data: pr } = await db.from('profiles').select('id, prenom, nom').in('id', [...new Set((es || []).map((e) => e.user_id))]);
+      const nomDe = (id: string) => { const p = (pr || []).find((x) => x.id === id); return p ? `${p.prenom} ${p.nom}` : 'Membre supprimé'; };
+      d = await DocPdf.creer('Engagements signés du bureau', `${(es || []).length} engagement${(es || []).length > 1 ? 's' : ''} · au ${date(new Date().toISOString())}`, true, auteur);
+      d.tableau(['Membre', 'Fonction', 'Signé le'], [0.36, 0.38, 0.26], (es || []).map((e) => [{ t: nomDe(e.user_id), gras: true }, e.poste || (e.role === 'admin' ? 'Administrateur·rice' : 'Membre du bureau'), date(e.signe_at, true)]), 'Aucun engagement signé.');
+      for (const e of es || []) await pdfEngagement(e, nomDe(e.user_id), d);
+      fichier = `engagements-bureau-${new Date().toISOString().slice(0, 10)}.pdf`; quoi = 'les engagements signés du bureau';
+    }
+
     else return err(400, 'Type de document inconnu.');
   } catch (e) { console.error(e); return err(500, 'Le PDF n\'a pas pu être généré.'); }
   return { pdf: await d!.finir(), fichier, quoi };

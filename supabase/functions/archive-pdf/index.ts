@@ -75,7 +75,7 @@ async function listeComplete(db: ReturnType<typeof admin>): Promise<[string, any
   ]);
   const passees = (ev || []).filter((e) => e.starts_at <= new Date().toISOString());
   return [
-    ['01-Bilan', { type: 'rapport-annuel' }], ['01-Bilan', { type: 'registre' }], ['01-Bilan', { type: 'assiduite' }], ['01-Bilan', { type: 'recueil' }],
+    ['01-Bilan', { type: 'rapport-annuel' }], ['01-Bilan', { type: 'registre' }], ['01-Bilan', { type: 'assiduite' }], ['01-Bilan', { type: 'recueil' }], ['01-Bilan', { type: 'engagements' }],
     ['02-Membres', { type: 'membres' }], ['03-Candidatures', { type: 'candidatures' }], ['04-Certificats', { type: 'certificats' }],
     ...(el || []).flatMap((e) => [['05-Elections', { type: 'election', id: e.id }], ['05-Elections', { type: 'pv-election', id: e.id }]] as [string, any][]),
     ...(ev || []).map((e) => ['06-Seances', { type: 'seance', id: e.id }] as [string, any]),
@@ -119,7 +119,7 @@ async function traiter(req: Request): Promise<Response> {
     EdgeRuntime.waitUntil(tache);
     return json(req, 200, { ok: true, enCours: true, a: Deno.env.get('BACKUP_EMAIL') || Deno.env.get('SMTP_USER') });
   }
-  const TYPES = role === 'admin' ? ['certificats', 'certificat', 'candidatures', 'candidature', 'election', 'pv-election', 'seance', 'compte-rendu', 'membres', 'sondage', 'sortie', 'rapport-annuel', 'registre', 'assiduite', 'recueil', 'reunion'] : ['candidature', 'reunion'];
+  const TYPES = role === 'admin' ? ['certificats', 'certificat', 'candidatures', 'candidature', 'election', 'pv-election', 'seance', 'compte-rendu', 'membres', 'sondage', 'sortie', 'rapport-annuel', 'registre', 'assiduite', 'recueil', 'reunion', 'engagements'] : ['candidature', 'reunion'];
   const docs = (Array.isArray(b.docs) ? b.docs : []).slice(0, 10).filter((d: any) => d && TYPES.includes(d.type));
   if (!docs.length) return json(req, 403, { error: 'Document non autorisé.' });
   const libelle = String(b.libelle || 'Document du bureau').slice(0, 140);

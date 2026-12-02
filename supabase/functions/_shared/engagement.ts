@@ -61,3 +61,23 @@ export async function mailEngagement(db: any, userId: string, role: string, post
         <p style="color:#5d6477;font-size:13.5px;">Connecte-toi avec ton compte du site si on te le demande.</p>` }) });
   } catch (e) { console.error(e); }
 }
+
+/** PDF d'un engagement signé (une ou plusieurs pages, ajouté à un document existant ou nouveau). */
+export async function pdfEngagement(e: any, nom: string, d?: any) {
+  const { DocPdf, C, date } = await import('./pdf.ts');
+  const fonction = fonctionDe(e.role, e.poste);
+  const doc = d || await DocPdf.creer(`Engagement — ${fonction}`, `${nom} · Parlement JPV`, true, 'le site du Parlement JPV');
+  if (d) { d.page(); d.titreSection(`Engagement de ${nom} — ${fonction}`); }
+  doc.fiche([['Membre', nom], ['Fonction', fonction], ['Nommé·e par', e.nomme_par || '—'], ['Nomination', date(e.created_at, true)], ['Signé le', date(e.signe_at, true)]]);
+  articles(fonction, missionDe(e.poste), e.role).forEach((a, i) => {
+    doc.place(60); doc.titreSection(`Article ${i + 1} — ${a.t}`);
+    for (const p of a.p) { doc.texte(p, '', 9.8); doc.espace(4); }
+  });
+  doc.place(120); doc.espace(8); doc.titreSection('Signature', C.rouge);
+  doc.texte("J'ai lu cet engagement et j'accepte mes fonctions. Je m'engage à garder pour moi toutes les informations auxquelles j'ai accès sur le site, pendant et après mon mandat. Je respecterai les règles de l'article 4 et la charte du Parlement JPV.", '', 9.5);
+  doc.espace(10);
+  doc.texte(`Signé électroniquement par : ${e.signature_nom}`, '', 12);
+  doc.texte(`Le ${date(e.signe_at, true)} (heure de Paris), depuis son compte personnel du site parlementjpv.fr.`, '', 9);
+  doc.texte(`Référence : ${e.id} · version ${e.version}`, '', 8);
+  return doc;
+}

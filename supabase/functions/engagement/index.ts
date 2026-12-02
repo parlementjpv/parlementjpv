@@ -1,16 +1,17 @@
 import { admin, json, userFromRequest, cors, readJson, sendMail, layout, esc, FROM, SITE, button, journal } from '../_shared/lib.ts';
-import { articles, fonctionDe, missionDe } from '../_shared/engagement.ts';
+import { articles, fonctionDe, missionDe, pdfEngagement } from '../_shared/engagement.ts';
+import { slug } from '../_shared/pdf.ts';
 
 // Engagement des membres du bureau : signer (ou refuser) ses fonctions.
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 
-async function mailAdmins(db: any, sujet: string, html: string, test = false) {
+async function mailAdmins(db: any, sujet: string, html: string, test = false, attachments?: any[]) {
   // Comptes de test (gustave.jeannin14+…) : notification à Gustave uniquement
-  if (test) { try { await sendMail({ from: FROM, to: 'gustave.jeannin14@gmail.com', subject: `[TEST] ${sujet}`, html }); } catch (e) { console.error(e); } return; }
+  if (test) { try { await sendMail({ from: FROM, to: 'gustave.jeannin14@gmail.com', subject: `[TEST] ${sujet}`, html, attachments }); } catch (e) { console.error(e); } return; }
   const { data: ad } = await db.from('profiles').select('id').eq('role', 'admin');
   for (const a of ad || []) {
     const { data: u } = await db.auth.admin.getUserById(a.id);
-    if (u?.user?.email) { try { await sendMail({ from: FROM, to: u.user.email, subject: sujet, html }); } catch (e) { console.error(e); } }
+    if (u?.user?.email) { try { await sendMail({ from: FROM, to: u.user.email, subject: sujet, html, attachments }); } catch (e) { console.error(e); } }
   }
 }
 
@@ -42,15 +43,21 @@ Deno.serve(async (req) => {
     if (error) return json(req, 500, { error: error.message });
     const fonction = fonctionDe(e.role, e.poste); const art = articles(fonction, missionDe(e.poste), e.role);
     const date = new Date(quand).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Paris' });
+    let pj: any[] = [];
+    try {
+      const { data: fait } = await db.from('engagements_bureau').select('*').eq('id', e.id).single();
+      const doc = await pdfEngagement(fait, nom);
+      pj = [{ filename: `engagement-${slug(nom)}-${slug(fonction)}.pdf`, content: await doc.finir(), contentType: 'application/pdf' }];
+    } catch (x) { console.error('pdf', x); }
     const texte = art.map((a, i) => `<p style="margin:14px 0 4px;"><strong>Article ${i + 1} — ${esc(a.t)}</strong></p>${a.p.map((x) => `<p style="margin:0 0 6px;font-size:14px;">${esc(x)}</p>`).join('')}`).join('');
     try {
       await sendMail({ from: FROM, to: me.user.email!, subject: `Ton engagement de ${fonction} est signé — bienvenue au bureau`, html: layout({ title: `Bienvenue au bureau, ${esc(me.profile?.prenom || '')} !`, body:
         `<p>Tu as accepté tes fonctions de <strong>${esc(fonction)}</strong> et signé ton engagement le ${esc(date)}. Ton accès à l'espace bureau est ouvert.</p>${button(`${SITE}/bureau/`, "Ouvrir l'espace bureau")}
-         <p style="margin-top:22px;font-size:13px;color:#5d6477;">Garde cet email : c'est ta copie de l'engagement.</p>
-         <div style="border:1px solid #d9dce4;border-radius:8px;padding:6px 18px 14px;">${texte}<p style="margin:16px 0 0;font-size:14px;">Signé électroniquement par <strong>${esc(sig)}</strong>, le ${esc(date)}.</p></div>` }) });
+         <p style="margin-top:22px;font-size:13px;color:#5d6477;">Garde cet email : ton engagement signé est joint en PDF, et recopié ci-dessous.</p>
+         <div style="border:1px solid #d9dce4;border-radius:8px;padding:6px 18px 14px;">${texte}<p style="margin:16px 0 0;font-size:14px;">Signé électroniquement par <strong>${esc(sig)}</strong>, le ${esc(date)}.</p></div>` }), attachments: pj });
     } catch (x) { console.error(x); }
     await journal(me.user.id, 'Membres', `a signé son engagement de ${fonction}`);
-    await mailAdmins(db, `${nom} a signé son engagement (${fonction})`, layout({ title: 'Engagement signé', body: `<p><strong>${esc(nom)}</strong> a accepté ses fonctions de <strong>${esc(fonction)}</strong> et signé son engagement le ${esc(date)}. Son accès à l'espace bureau est ouvert.</p>` }), test);
+    await mailAdmins(db, `${nom} a signé son engagement (${fonction})`, layout({ title: 'Engagement signé', body: `<p><strong>${esc(nom)}</strong> a accepté ses fonctions de <strong>${esc(fonction)}</strong> et signé son engagement le ${esc(date)}. Son accès à l'espace bureau est ouvert. L'engagement signé est joint en PDF.</p>` }), test, pj);
     return json(req, 200, { ok: true });
   }
 
