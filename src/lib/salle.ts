@@ -21,17 +21,26 @@ function sieges(n: number) {
   return { pts: pts.sort((p, q) => q.a - p.a), rayon: Math.min(0.068, 0.33 / rangs) };
 }
 
-function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number) {
+function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number, noms: string[] = []) {
   if (!membres) { el.innerHTML = ''; return; }
   const { pts, rayon } = sieges(membres);
   // Le bureau siège au centre de l'hémicycle
   const ordre = pts.map((p, i) => ({ p, i, d: Math.abs(p.a - Math.PI / 2) + (1 - Math.hypot(p.x, p.y)) * 0.15 }));
-  const auBureau = new Set(ordre.sort((a, b) => a.d - b.d).slice(0, bureau).map((o) => o.i));
+  const centre = ordre.sort((a, b) => a.d - b.d).slice(0, bureau).map((o) => o.i);
+  const auBureau = new Set(centre);
+  const nomDe = new Map<number, string>(); [...centre].sort((a, b) => pts[b].a - pts[a].a).forEach((i, k) => nomDe.set(i, noms[k] || 'Membre du bureau'));
   const W = 2.12, H = 1.1;
   el.innerHTML = `<svg viewBox="${-W / 2} ${-1.04} ${W} ${H}" role="img" aria-label="${membres} membres, dont ${bureau} au bureau">
-    ${pts.map((p, i) => `<circle class="sl-siege${auBureau.has(i) ? ' b' : ''}" cx="${p.x.toFixed(4)}" cy="${(-p.y).toFixed(4)}" r="${rayon.toFixed(4)}" style="--i:${i}"/>`).join('')}
+    ${pts.map((p, i) => `<circle class="sl-siege${auBureau.has(i) ? ' b' : ''}" cx="${p.x.toFixed(4)}" cy="${(-p.y).toFixed(4)}" r="${rayon.toFixed(4)}" style="--i:${i}"${auBureau.has(i) ? ` tabindex="0" data-nom="${esc(nomDe.get(i))}"` : ''}><title>${auBureau.has(i) ? esc(nomDe.get(i)) : 'Membre'}</title></circle>`).join('')}
     <rect x="-0.16" y="-0.07" width="0.32" height="0.07" class="sl-perchoir"/></svg>`;
   requestAnimationFrame(() => el.classList.add('pret'));
+  // Bulle au survol des sièges du bureau
+  const bulle = document.getElementById('slBulle')!;
+  const montrer = (c: Element | null) => { if (!c || !(c as HTMLElement).dataset.nom) { bulle.hidden = true; return; } const r = c.getBoundingClientRect(), f = el.getBoundingClientRect();
+    bulle.textContent = (c as HTMLElement).dataset.nom!; bulle.hidden = false; bulle.style.left = `${r.left - f.left + r.width / 2}px`; bulle.style.top = `${r.top - f.top}px`; };
+  el.addEventListener('mouseover', (e) => montrer((e.target as Element).closest('.sl-siege.b')));
+  el.addEventListener('mouseleave', () => montrer(null));
+  el.addEventListener('focusin', (e) => montrer((e.target as Element).closest('.sl-siege.b')));
 }
 
 export async function initSalle(sb: SupabaseClient, prenom: string) {
@@ -75,6 +84,10 @@ export async function initSalle(sb: SupabaseClient, prenom: string) {
         return `<button type="button" data-tab="${t1.dataset.tab}" class="${g === ga ? 'on' : ''}">${esc(g.querySelector('.bu-group-t')!.textContent)}</button>`; }).join('')}</div>
       <div class="sl-band-r">${[...ga!.querySelectorAll<HTMLElement>('.bu-tile')].map((t) => `<button type="button" data-tab="${t.dataset.tab}" class="${t === actif ? 'on' : ''}">${esc(titreDe(t))}</button>`).join('')}</div>`;
     band.querySelector('.sl-band-r .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const gi = groupes.filter((g) => !g.classList.contains('hidden')).indexOf(ga as HTMLElement);
+    document.getElementById('buBar')!.dataset.com = `${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][gi] || ''}`;
+    let eb = document.getElementById('slEyebrow'); if (!eb) { eb = document.createElement('span'); eb.id = 'slEyebrow'; eb.className = 'sl-eyebrow'; document.querySelector('#buBar .bu-titre')!.prepend(eb); }
+    eb.textContent = `Commission ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][gi] || ''} · ${ga!.querySelector('.bu-group-t')!.textContent || ''}`;
   };
   band.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b) return; if (b.dataset.salle) document.getElementById('buHome')!.click(); else ouvrir(b.dataset.tab!); });
   new MutationObserver(() => { if (app.dataset.vue === 'rubrique') bandeau(); }).observe(app, { attributes: true, attributeFilter: ['data-vue'] });
@@ -82,10 +95,12 @@ export async function initSalle(sb: SupabaseClient, prenom: string) {
 
   // Hémicycle : adhérents, dont le bureau
   try {
-    const [{ data: adh }, { data: bur }] = await Promise.all([sb.from('adhesions').select('user_id'), sb.rpc('bureau_membres')]);
+    const [{ data: adh }, { data: bur }, { data: post }] = await Promise.all([sb.from('adhesions').select('user_id'), sb.rpc('bureau_membres'), sb.from('profiles').select('id, poste').in('role', ['bureau', 'admin'])]);
+    const posteDe = new Map(((post as any[]) || []).map((p) => [p.id, p.poste]));
+    const noms = ((bur as any[]) || []).sort((a, b) => (posteDe.get(a.id) ? 0 : 1) - (posteDe.get(b.id) ? 0 : 1)).map((m) => `${m.prenom} ${(m.nom || '').slice(0, 1)}.${posteDe.get(m.id) ? ` — ${posteDe.get(m.id)}` : m.role === 'admin' ? ' — Administration' : ''}`);
     const membres = new Set((adh || []).map((a: any) => a.user_id).filter(Boolean)).size || (adh || []).length;
     const bureau = ((bur as any[]) || []).length;
-    dessinerHemicycle(document.getElementById('slHemi')!, Math.max(membres, bureau), bureau);
+    dessinerHemicycle(document.getElementById('slHemi')!, Math.max(membres, bureau), bureau, noms);
     document.getElementById('slLegende')!.innerHTML = `<strong>${membres}</strong> membres<span class="sl-pt"></span><strong class="r">${bureau}</strong> au bureau`;
   } catch (e) { console.error(e); }
 }

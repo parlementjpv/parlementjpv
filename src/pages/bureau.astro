@@ -54,7 +54,7 @@ import Base from '../layouts/Base.astro';
     <div class="bu-main" id="buMain">
     <header class="sl-hero">
       <div class="sl-salut" id="slSalut"></div>
-      <figure class="sl-hemi-f"><div class="sl-hemi" id="slHemi"></div><figcaption class="sl-legende" id="slLegende"></figcaption></figure>
+      <figure class="sl-hemi-f"><div class="sl-hemi" id="slHemi"></div><span class="sl-bulle" id="slBulle" hidden></span><figcaption class="sl-legende" id="slLegende"></figcaption></figure>
     </header>
     <section class="sl-odj"><h2 class="sl-h">À l'ordre du jour</h2>
       <div class="tdb" id="tdb" aria-label="À l'ordre du jour"></div></section>
@@ -532,7 +532,52 @@ Message</pre></div>
   #buTitle { font-size: clamp(1.8rem, 4vw, 2.6rem) !important; font-weight: 800; letter-spacing: -0.03em; font-variation-settings: 'wdth' 82; }
   .bu-titre p { display: block !important; }
 
+  /* ——— Version affirmée ——— */
+  .sl-hero { grid-template-columns: 1fr; grid-template-rows: auto auto; padding-top: clamp(36px, 6vw, 72px); gap: 0; min-height: min(78vh, 720px); align-content: space-between; }
+  .sl-salut { padding-bottom: 0; position: relative; z-index: 2; }
+  .sl-bonjour { font-size: clamp(3.4rem, 11vw, 9rem); line-height: .82; }
+  .sl-date { font-size: clamp(1rem, 1.6vw, 1.25rem); text-transform: none; }
+  .sl-hemi-f { position: relative; width: min(100%, 980px); justify-self: center; margin-top: -2vw; padding-bottom: 30px; }
+  .sl-legende { font-size: 1.05rem; } .sl-legende strong { font-size: 1.6rem; }
+  .sl-siege.b { cursor: pointer; transition: transform .2s ease, fill .2s; } .sl-siege.b:hover, .sl-siege.b:focus { fill: #fff; outline: none; }
+  .sl-bulle { position: absolute; transform: translate(-50%, calc(-100% - 10px)); background: #fff; color: #0f1f4b; font-weight: 700; font-size: .9rem; padding: 6px 12px; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 0 #d62839; z-index: 5; }
+  .sl-bulle[hidden] { display: none; }
+
+  .sl-odj { grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); }
+  .sl-odj .sl-h { font-size: clamp(2rem, 4.5vw, 3.6rem); line-height: .95; position: sticky; top: 90px; }
+  .sl-odj .tdb { border-top-width: 6px; }
+  .odj-i { padding-top: 20px !important; padding-bottom: 20px !important; }
+  .odj-n { font-size: 2.3rem; }
+  .odj-i .tdb-t { font-size: 1.25rem; }
+  .odj-i .tdb-v { font-size: 2.4rem !important; }
+  .odj-i.tdb-alerte:first-child { background: #d62839 !important; color: #fff !important; box-shadow: none !important; padding: 28px 22px 28px 0 !important; margin-bottom: 6px; border-bottom: 0 !important; }
+  .odj-i.tdb-alerte:first-child .odj-n, .odj-i.tdb-alerte:first-child .tdb-v, .odj-i.tdb-alerte:first-child .tdb-d, .odj-i.tdb-alerte:first-child .tk-late { color: #fff !important; }
+  .odj-i.tdb-alerte:first-child .tdb-t { font-size: 1.5rem; }
+  .odj-i.tdb-alerte:first-child .tdb-v { font-size: 3.4rem !important; }
+  .odj-i.tdb-alerte:first-child:hover { background: #a81b2a !important; }
+
+  .sl-plan .sl-h { font-size: clamp(2rem, 4.5vw, 3.6rem); line-height: .95; }
+  .sl-plan-t { border-bottom-width: 6px; }
+  .sl-grille { column-gap: 0; gap: 0; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); border-left: 3px solid var(--nuit); border-top: 3px solid var(--nuit); margin-top: 26px; }
+  .sl-com { position: relative; overflow: hidden; padding: 26px 24px 18px; border: 0; border-right: 3px solid var(--nuit); border-bottom: 3px solid var(--nuit); background: var(--blanc); }
+  .sl-com-n { position: absolute; right: -6px; top: -26px; font-size: 8.5rem; line-height: 1; font-weight: 800; color: transparent; -webkit-text-stroke: 2px var(--pierre-fonce); pointer-events: none; z-index: 0; }
+  .sl-com h3 { position: relative; z-index: 1; font-size: 1.5rem; letter-spacing: -0.02em; margin-bottom: 14px; }
+  .sl-com ul { position: relative; z-index: 1; }
+  .sl-com button { padding-left: 0; padding: 9px 0; border-top: 1px solid var(--pierre); }
+  .sl-com:nth-child(6n+1) { background: #0f1f4b; } .sl-com:nth-child(6n+1) * { color: #fff; } .sl-com:nth-child(6n+1) .sl-d { color: rgba(255,255,255,.7); } .sl-com:nth-child(6n+1) .sl-com-n { color: transparent; -webkit-text-stroke-color: rgba(255,255,255,.22); } .sl-com:nth-child(6n+1) button { border-top-color: rgba(255,255,255,.15); }
+  .sl-com:nth-child(6n+5) { background: #d62839; } .sl-com:nth-child(6n+5) * { color: #fff; } .sl-com:nth-child(6n+5) .sl-d { color: rgba(255,255,255,.8); } .sl-com:nth-child(6n+5) .sl-com-n { color: transparent; -webkit-text-stroke-color: rgba(255,255,255,.3); } .sl-com:nth-child(6n+5) .sl-c { background: #fff; color: #d62839; } .sl-com:nth-child(6n+5) button { border-top-color: rgba(255,255,255,.2); }
+  .sl-com button:hover .sl-r { text-decoration-color: currentColor; }
+
+  #buBar.bu-bar { position: relative !important; margin: -26px calc(50% - 50vw) 32px !important; padding: clamp(28px, 4vw, 48px) max(var(--gutter), calc(50vw - 670px)) clamp(24px, 3vw, 36px) !important; background: #0f1f4b !important; color: #fff; overflow: hidden; }
+  #buBar.bu-bar::before { content: attr(data-com); position: absolute; right: max(var(--gutter), calc(50vw - 670px)); bottom: -0.25em; font-size: clamp(7rem, 16vw, 13rem); font-weight: 800; line-height: 1; color: transparent; -webkit-text-stroke: 2px rgba(255,255,255,.18); pointer-events: none; }
+  #buBar.bu-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #1d3a8a 0 33.3%, #fff 33.3% 66.6%, #d62839 66.6%); }
+  #buBar .bu-titre { position: relative; z-index: 1; } .sl-eyebrow { display: block; color: #ff9aa5; font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+  #buTitle { color: #fff !important; font-size: clamp(2.6rem, 7vw, 5.2rem) !important; line-height: .9; }
+  #buDesc { color: rgba(255,255,255,.78) !important; font-size: 1.05rem !important; margin-top: 10px !important; }
+  .sl-band { margin-bottom: 0; }
+
   @media (max-width: 760px) {
+    .sl-hero { min-height: 0; } .sl-hemi-f { margin-top: 18px; } .sl-odj .sl-h { position: static; } .sl-com-n { font-size: 6rem; } .odj-n { font-size: 1.4rem; } .odj-i .tdb-v, .odj-i.tdb-alerte:first-child .tdb-v { font-size: 1.8rem !important; } .odj-i.tdb-alerte:first-child { padding: 18px 12px 18px 0 !important; }
     .sl-hero { grid-template-columns: 1fr; gap: 0; } .sl-salut { padding-bottom: 8px; } .sl-hemi-f { padding-bottom: 18px; }
     .sl-odj { grid-template-columns: 1fr; gap: 12px; }
     .odj-i { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; } .odj-n { font-size: 1.2rem; padding-left: 4px; } .odj-i .tdb-v { font-size: 1.35rem !important; }
