@@ -32,6 +32,17 @@ async function motDuFondateur(to: string, prenom: string, fonction: string) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
+  // Rattrapage (clé serveur) : renvoyer le mot du fondateur à quelqu'un qui a déjà signé
+  const secret = Deno.env.get('BACKUP_SECRET');
+  if (secret && req.headers.get('x-sauvegarde') === secret) {
+    const b0 = (await readJson(req)) || {}; const db0 = admin();
+    if (b0.action !== 'mot-fondateur' || !b0.userId) return json(req, 400, { error: 'Action inconnue.' });
+    const { data: e0 } = await db0.from('engagements_bureau').select('role, poste').eq('user_id', b0.userId).eq('statut', 'signe').order('signe_at', { ascending: false }).limit(1).maybeSingle();
+    const { data: u0 } = await db0.auth.admin.getUserById(b0.userId); const { data: p0 } = await db0.from('profiles').select('prenom').eq('id', b0.userId).maybeSingle();
+    if (!e0 || !u0?.user?.email) return json(req, 404, { error: 'Aucun engagement signé.' });
+    await motDuFondateur(u0.user.email, p0?.prenom || '', fonctionDe(e0.role, e0.poste));
+    return json(req, 200, { ok: true, a: u0.user.email });
+  }
   const me = await userFromRequest(req);
   if (!me) return json(req, 401, { error: 'Connecte-toi pour signer ton engagement.' });
   const b = (await readJson(req)) || {};
