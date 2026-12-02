@@ -18,7 +18,7 @@ function sieges(n: number) {
   let diff = n - parRang.reduce((a, b) => a + b, 0); for (let i = rangs - 1; diff !== 0; i = (i - 1 + rangs) % rangs) { parRang[i] += Math.sign(diff); diff -= Math.sign(diff); }
   const pts: { x: number; y: number; a: number }[] = [];
   rayons.forEach((r, i) => { const k = parRang[i]; for (let j = 0; j < k; j++) { const a = Math.PI - (k === 1 ? Math.PI / 2 : (Math.PI * j) / (k - 1)); pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, a }); } });
-  return { pts: pts.sort((p, q) => q.a - p.a), rayon: Math.min(0.055, 0.26 / rangs) };
+  return { pts: pts.sort((p, q) => q.a - p.a), rayon: Math.min(0.068, 0.33 / rangs) };
 }
 
 function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number) {
