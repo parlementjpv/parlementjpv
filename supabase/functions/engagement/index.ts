@@ -4,7 +4,9 @@ import { articles, fonctionDe, missionDe } from '../_shared/engagement.ts';
 // Engagement des membres du bureau : signer (ou refuser) ses fonctions.
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 
-async function mailAdmins(db: any, sujet: string, html: string) {
+async function mailAdmins(db: any, sujet: string, html: string, test = false) {
+  // Comptes de test (gustave.jeannin14+…) : notification à Gustave uniquement
+  if (test) { try { await sendMail({ from: FROM, to: 'gustave.jeannin14@gmail.com', subject: `[TEST] ${sujet}`, html }); } catch (e) { console.error(e); } return; }
   const { data: ad } = await db.from('profiles').select('id').eq('role', 'admin');
   for (const a of ad || []) {
     const { data: u } = await db.auth.admin.getUserById(a.id);
@@ -20,6 +22,7 @@ Deno.serve(async (req) => {
   const db = admin();
   const { data: e } = await db.from('engagements_bureau').select('*').eq('user_id', me.user.id).eq('statut', 'en_attente').order('created_at', { ascending: false }).limit(1).maybeSingle();
   const nom = `${me.profile?.prenom || ''} ${me.profile?.nom || ''}`.trim();
+  const test = /^gustave\.jeannin14\+/i.test(me.user.email || '');
 
   if (b.action === 'voir' || !b.action) {
     if (!e) {
@@ -47,18 +50,20 @@ Deno.serve(async (req) => {
          <div style="border:1px solid #d9dce4;border-radius:8px;padding:6px 18px 14px;">${texte}<p style="margin:16px 0 0;font-size:14px;">Signé électroniquement par <strong>${esc(sig)}</strong>, le ${esc(date)}.</p></div>` }) });
     } catch (x) { console.error(x); }
     await journal(me.user.id, 'Membres', `a signé son engagement de ${fonction}`);
-    await mailAdmins(db, `${nom} a signé son engagement (${fonction})`, layout({ title: 'Engagement signé', body: `<p><strong>${esc(nom)}</strong> a accepté ses fonctions de <strong>${esc(fonction)}</strong> et signé son engagement le ${esc(date)}. Son accès à l'espace bureau est ouvert.</p>` }));
+    await mailAdmins(db, `${nom} a signé son engagement (${fonction})`, layout({ title: 'Engagement signé', body: `<p><strong>${esc(nom)}</strong> a accepté ses fonctions de <strong>${esc(fonction)}</strong> et signé son engagement le ${esc(date)}. Son accès à l'espace bureau est ouvert.</p>` }), test);
     return json(req, 200, { ok: true });
   }
 
   if (b.action === 'refuser') {
     const motif = String(b.motif || '').trim().slice(0, 1000) || null;
     await db.from('engagements_bureau').update({ statut: 'refuse', refuse_at: new Date().toISOString(), motif_refus: motif }).eq('id', e.id);
-    // Retour au statut de simple membre
-    await db.from('profiles').update({ role: me.profile?.role_reel === 'admin' && e.role !== 'admin' ? 'admin' : 'membre', poste: null }).eq('id', me.user.id);
+    // Refus d'une promotion (bureau → admin) : on garde les fonctions déjà signées ; sinon retour au statut de simple membre
+    const { data: deja } = await db.from('engagements_bureau').select('role').eq('user_id', me.user.id).eq('statut', 'signe').neq('id', e.id).order('signe_at', { ascending: false }).limit(1).maybeSingle();
+    if (deja && e.role === 'admin') await db.from('profiles').update({ role: deja.role === 'admin' ? 'admin' : 'bureau' }).eq('id', me.user.id);
+    else await db.from('profiles').update({ role: 'membre', poste: null }).eq('id', me.user.id);
     const fonction = fonctionDe(e.role, e.poste);
     await journal(me.user.id, 'Membres', `a refusé les fonctions de ${fonction}`);
-    await mailAdmins(db, `${nom} refuse les fonctions de ${fonction}`, layout({ title: 'Fonctions refusées', body: `<p><strong>${esc(nom)}</strong> a refusé les fonctions de <strong>${esc(fonction)}</strong>. Son rôle est repassé à « membre »${e.poste ? ' et le poste est de nouveau libre' : ''}.</p>${motif ? `<p style="border-left:4px solid #d62839;padding-left:12px;white-space:pre-wrap;">${esc(motif)}</p>` : ''}${button(`${SITE}/bureau/#membres`, 'Voir les membres')}` }));
+    await mailAdmins(db, `${nom} refuse les fonctions de ${fonction}`, layout({ title: 'Fonctions refusées', body: `<p><strong>${esc(nom)}</strong> a refusé les fonctions de <strong>${esc(fonction)}</strong>. ${e.role === 'admin' ? 'Ses fonctions précédentes au bureau sont conservées si elle en avait.' : `Son rôle est repassé à « membre »${e.poste ? ' et le poste est de nouveau libre' : ''}.`}</p>${motif ? `<p style="border-left:4px solid #d62839;padding-left:12px;white-space:pre-wrap;">${esc(motif)}</p>` : ''}${button(`${SITE}/bureau/#membres`, 'Voir les membres')}` }), test);
     return json(req, 200, { ok: true });
   }
   return json(req, 400, { error: 'Action inconnue.' });
