@@ -29,7 +29,7 @@ export function initFicheMembre(sb: SupabaseClient) {
     const bs = po ? badges({ ...(po as any), poste: m.poste, role: m.role } as any) : []; const obtenus = bs.filter((b) => b.obtenu);
     const chip = (t: string, c = '') => `<span class="fm-chip ${c}">${esc(t)}</span>`;
     const liste = (titre: string, items: any[], ligne: (x: any) => string, vide: string) => `<section class="fm-sec"><h3>${titre} <span>${items.length}</span></h3>${items.length ? `<ul>${items.map((x) => `<li>${ligne(x)}</li>`).join('')}</ul>` : `<p class="fm-vide">${vide}</p>`}</section>`;
-    const eng = m.engagement ? (m.engagement.statut === 'signe' ? chip(`Engagement signé le ${date(m.engagement.signe_at)}`, 'ok') : chip('Engagement à signer', 'att')) : (m.role !== 'membre' ? chip('Sans engagement') : '');
+    const eng = m.engagement ? (m.engagement.statut === 'signe' ? chip(`Engagement signé le ${date(m.engagement.signe_at)}`, 'ok') : chip('Engagement à signer', 'att')) : (m.role !== 'membre' && m.id !== 'd2353e1e-dc9d-4d1f-a182-837a9ac48537' ? chip('Sans engagement') : m.id === 'd2353e1e-dc9d-4d1f-a182-837a9ac48537' ? chip('Fondateur', 'r') : '');
     tiroir.innerHTML = `
       <div class="fm-tete">
         <button class="fm-x" type="button" aria-label="Fermer la fiche">×</button>
