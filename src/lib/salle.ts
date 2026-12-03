@@ -25,7 +25,7 @@ function sieges(n: number) {
   return { pts: pts.sort((p, q) => q.a - p.a), rayon: Math.min(pas, arcMin) * 0.42 };
 }
 
-function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number, noms: string[] = []) {
+export function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number, noms: string[] = [], moi?: { bureau: boolean; rang: number } | null) {
   if (!membres) { el.innerHTML = ''; return; }
   const { pts, rayon } = sieges(membres);
   // Le bureau siège au centre de l'hémicycle
@@ -33,18 +33,21 @@ function dessinerHemicycle(el: HTMLElement, membres: number, bureau: number, nom
   const centre = ordre.sort((a, b) => a.d - b.d).slice(0, bureau).map((o) => o.i);
   const auBureau = new Set(centre);
   const nomDe = new Map<number, string>(); [...centre].sort((a, b) => pts[b].a - pts[a].a).forEach((i, k) => nomDe.set(i, noms[k] || 'Membre du bureau'));
+  // « Ta place » : n-ième siège du bureau (au centre) ou n-ième siège des membres, de gauche à droite
+  let maPlace = -1;
+  if (moi?.rang) { const liste = pts.map((_, i) => i).filter((i) => auBureau.has(i) === moi.bureau); maPlace = liste[Math.min(moi.rang, liste.length) - 1] ?? -1; if (maPlace >= 0 && !nomDe.has(maPlace)) nomDe.set(maPlace, 'Ta place'); else if (maPlace >= 0) nomDe.set(maPlace, 'Ta place'); }
   const W = 2.25, H = 1.16;
   el.innerHTML = `<svg viewBox="${-W / 2} ${-1.1} ${W} ${H}" role="img" aria-label="${membres} membres, dont ${bureau} au bureau">
-    ${pts.map((p, i) => `<circle class="sl-siege${auBureau.has(i) ? ' b' : ''}" cx="${p.x.toFixed(4)}" cy="${(-p.y).toFixed(4)}" r="${rayon.toFixed(4)}" style="--i:${i}"${auBureau.has(i) ? ` tabindex="0" data-nom="${esc(nomDe.get(i))}"` : ''}><title>${auBureau.has(i) ? esc(nomDe.get(i)) : 'Membre'}</title></circle>`).join('')}
+    ${pts.map((p, i) => `<circle class="sl-siege${auBureau.has(i) ? ' b' : ''}${i === maPlace ? ' moi' : ''}" cx="${p.x.toFixed(4)}" cy="${(-p.y).toFixed(4)}" r="${rayon.toFixed(4)}" style="--i:${i}"${auBureau.has(i) || i === maPlace ? ` tabindex="0" data-nom="${esc(nomDe.get(i))}"` : ''}><title>${auBureau.has(i) || i === maPlace ? esc(nomDe.get(i)) : 'Membre'}</title></circle>`).join('')}
     <rect x="-0.16" y="-0.07" width="0.32" height="0.07" class="sl-perchoir"/></svg>`;
   requestAnimationFrame(() => el.classList.add('pret'));
   // Bulle au survol des sièges du bureau
-  const bulle = document.getElementById('slBulle')!;
+  const bulle = (el.parentElement?.querySelector('.sl-bulle') || document.getElementById('slBulle')) as HTMLElement; if (!bulle) return;
   const montrer = (c: Element | null) => { if (!c || !(c as HTMLElement).dataset.nom) { bulle.hidden = true; return; } const r = c.getBoundingClientRect(), f = el.getBoundingClientRect();
     bulle.textContent = (c as HTMLElement).dataset.nom!; bulle.hidden = false; bulle.style.left = `${r.left - f.left + r.width / 2}px`; bulle.style.top = `${r.top - f.top}px`; };
-  el.addEventListener('mouseover', (e) => montrer((e.target as Element).closest('.sl-siege.b')));
+  el.addEventListener('mouseover', (e) => montrer((e.target as Element).closest('.sl-siege.b, .sl-siege.moi')));
   el.addEventListener('mouseleave', () => montrer(null));
-  el.addEventListener('focusin', (e) => montrer((e.target as Element).closest('.sl-siege.b')));
+  el.addEventListener('focusin', (e) => montrer((e.target as Element).closest('.sl-siege.b, .sl-siege.moi')));
 }
 
 export async function initSalle(sb: SupabaseClient, prenom: string) {

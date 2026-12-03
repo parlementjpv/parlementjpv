@@ -15,6 +15,27 @@ export async function certificatPdf(userId: string): Promise<{ pdf: Uint8Array; 
   ]);
   const president = pres?.[0];
 
+  // Distinctions (mêmes règles que les badges du profil d'orateur), les plus marquantes seulement
+  const [{ data: prs }, { data: vo }, { count: champion }, { count: motionsRet }, { count: votesEl }] = await Promise.all([
+    db.from('presences').select('event_key, arguments_retenus, statut').eq('user_id', userId).eq('statut', 'present'),
+    db.from('votes_orateur').select('event_key, orateur'),
+    db.from('tournois').select('*', { count: 'exact', head: true }).eq('champion', userId),
+    db.from('motions').select('*', { count: 'exact', head: true }).eq('auteur', userId).in('statut', ['retenue', 'debattue']),
+    db.from('election_votants').select('*', { count: 'exact', head: true }).eq('user_id', userId),
+  ]);
+  const parSeance = new Map<string, Map<string, number>>();
+  for (const v of vo || []) { const m = parSeance.get(v.event_key) || new Map(); m.set(v.orateur, (m.get(v.orateur) || 0) + 1); parSeance.set(v.event_key, m); }
+  let meilleur = 0; for (const m of parSeance.values()) { const max = Math.max(...m.values()); if ((m.get(userId) || 0) === max && max > 0) meilleur++; }
+  const args = (prs || []).reduce((a, x) => a + (x.arguments_retenus || 0), 0), n = (prs || []).length;
+  const distinctions = [
+    champion ? "Champion d'éloquence" : '',
+    meilleur >= 5 ? 'Tribun' : meilleur >= 1 ? `Meilleur orateur${meilleur > 1 ? ` (×${meilleur})` : ''}` : '',
+    n >= 20 ? 'Pilier du Parlement' : '',
+    args >= 10 ? 'Stratège' : args >= 1 ? 'Argument en or' : '',
+    motionsRet ? 'Ordre du jour' : '',
+    votesEl ? 'Citoyen' : '',
+  ].filter(Boolean).slice(0, 5);
+
   const doc = await PDFDocument.create();
   doc.setTitle(`Certificat de membre — ${p.prenom} ${p.nom}`); doc.setAuthor('Parlement JPV'); doc.setCreator('parlementjpv.fr');
   const W = 841.89, H = 595.28;
@@ -41,6 +62,7 @@ export async function certificatPdf(userId: string): Promise<{ pdf: Uint8Array; 
   centre(`${p.classe ? `élève de ${p.classe}, ` : ''}est membre de l'instance depuis le ${date(p.created_at)}`, H - 322, reg, 15);
   const extra = [p.poste ? `${p.poste} du bureau` : '', seances ? `${seances} séance${seances > 1 ? 's' : ''} suivie${seances > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   if (extra) centre(extra, H - 346, reg, 13, gris);
+  if (distinctions.length) centre(`Distinctions : ${distinctions.join(' · ')}`, H - 370, bold, 12, rouge);
 
   // Signatures : membre (gauche) et présidence (droite)
   const yLigne = 150;

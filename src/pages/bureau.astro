@@ -46,6 +46,7 @@ import Base from '../layouts/Base.astro';
         <button class="bu-tile tab" data-tab="telechargements" type="button"><span class="bu-tile-t">Téléchargements</span><span class="bu-tile-d">Tous les documents PDF : candidatures, votes, séances, membres…</span><span class="bu-go" aria-hidden="true">Ouvrir</span></button>
         <button class="bu-tile tab" data-tab="boite" type="button"><span class="bu-tile-t">Boîte mail <span class="bm-badge" id="bmNonLus"></span></span><span class="bu-tile-d">Lire et répondre aux emails de contact@parlementjpv.fr</span><span class="bu-go" aria-hidden="true">Ouvrir</span></button>
         <button class="bu-tile tab" data-tab="etat" type="button"><span class="bu-tile-t">État</span><span class="bu-tile-d">Effectifs par classe, coordonnées, export</span><span class="bu-go" aria-hidden="true">Ouvrir</span></button>
+        <button class="bu-tile tab" data-tab="passation" type="button"><span class="bu-tile-t">Fin d'année</span><span class="bu-tile-d">Passation : archiver, libérer le bureau, ouvrir les candidatures, préparer l'élection</span><span class="bu-go" aria-hidden="true">Ouvrir</span></button>
         <button class="bu-tile tab" data-tab="journal" type="button"><span class="bu-tile-t">Journal du bureau</span><span class="bu-tile-d">Qui a fait quoi, et quand</span><span class="bu-go" aria-hidden="true">Ouvrir</span></button>
       </div></section>
     </nav>
@@ -415,6 +416,28 @@ Message</pre></div>
         </div>
       </div>
     </div>
+    <div class="panel hidden" id="tab-passation">
+      <div class="ps">
+        <section class="card ps-intro">
+          <h3>La passation, en quatre temps</h3>
+          <p class="muted">À faire une fois par an, quand le mandat du bureau se termine. Rien n'est supprimé : les membres, les séances, les votes et l'historique restent sur le site.</p>
+          <ol class="ps-etapes">
+            <li><strong>Archiver</strong><span>Tous les documents de l'année (bilans, engagements, comptes rendus, élections, certificats…) partent en ZIP chiffré à l'adresse du Parlement. Le mot de passe s'affiche dans Téléchargements → Archives.</span></li>
+            <li><strong>Libérer le bureau</strong><span>Les membres du bureau redeviennent membres et leurs postes se libèrent, sauf les personnes que tu gardes ci-dessous. Toi et le fondateur gardez votre accès.</span></li>
+            <li><strong>Ouvrir les candidatures</strong><span>La page Candidature annonce les candidatures pour l'année choisie.</span></li>
+            <li><strong>Préparer l'élection</strong><span>Une élection « Élection du bureau » est créée en brouillon, non publiée : tu ajoutes les candidats et les dates dans Élections avant de l'ouvrir.</span></li>
+          </ol>
+        </section>
+        <form class="card form ps-form" id="psForm">
+          <div class="field"><label for="psAnnee">Année du prochain bureau</label><input id="psAnnee" required pattern="\d{4}-\d{4}" placeholder="2027-2028" /></div>
+          <div class="field"><span class="label">Qui reste au bureau ?</span><div id="psGarder" class="ps-garder"><p class="muted small">Chargement…</p></div></div>
+          <label class="ps-chk"><input type="checkbox" id="psArchive" checked /> Envoyer d'abord l'archive complète de l'année</label>
+          <div class="field"><label for="psConf">Pour confirmer, écris <strong>FIN D'ANNÉE</strong></label><input id="psConf" autocomplete="off" /></div>
+          <button class="btn btn-primary" type="submit" id="psGo">Lancer la passation</button>
+          <ol class="ps-suivi" id="psSuivi" hidden></ol>
+        </form>
+      </div>
+    </div>
     <div class="panel hidden" id="tab-journal">
       <div class="card">
         <p class="small muted" style="margin-top:0;">Toutes les actions du bureau, de la plus récente à la plus ancienne. Visible uniquement par l'administrateur ; conservé un an. Les votes et les actions des simples membres ne sont jamais enregistrés ici.</p>
@@ -575,6 +598,41 @@ Message</pre></div>
   #buTitle { color: #fff !important; font-size: clamp(2.6rem, 7vw, 5.2rem) !important; line-height: .9; }
   #buDesc { color: rgba(255,255,255,.78) !important; font-size: 1.05rem !important; margin-top: 10px !important; }
   .sl-band { margin-bottom: 0; }
+
+  /* Fiche membre */
+  #memTable tbody td:first-child strong, #adhTable tbody td:nth-child(2) strong { cursor: pointer; } #memTable tbody td:first-child strong:hover, #adhTable tbody td:nth-child(2) strong:hover { text-decoration: underline; text-decoration-color: var(--rouge); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .fm-voile { position: fixed; inset: 0; background: rgba(15,31,75,.45); z-index: 900; opacity: 0; transition: opacity .25s; } .fm-voile.in { opacity: 1; }
+  .fm { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--blanc); z-index: 901; overflow-y: auto; transform: translateX(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); box-shadow: -12px 0 0 #d62839; }
+  .fm.in { transform: none; }
+  .fm-tete { position: relative; background: #0f1f4b; color: #fff; padding: 34px 28px 26px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+  .fm-tete h2 { margin: 0; color: #fff; font-size: 2rem; line-height: 1; letter-spacing: -0.02em; } .fm-tete p { margin: 6px 0 0; color: rgba(255,255,255,.8); }
+  .fm-x { position: absolute; top: 10px; right: 14px; border: 0; background: none; color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; }
+  .fm .fm-av { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.4rem; color: #fff; background: hsl(var(--h) 58% 42%); box-shadow: 0 0 0 4px rgba(255,255,255,.2); }
+  .fm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .fm-chip { font-size: .78rem; font-weight: 700; padding: 3px 9px; background: rgba(255,255,255,.14); color: #fff; } .fm-chip.r { background: #d62839; } .fm-chip.ok { background: #1d7a46; } .fm-chip.att { background: #ffd23f; color: #0f1f4b; }
+  .fm-corps { padding: 6px 28px 40px; }
+  .fm-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); border-left: 2px solid var(--nuit); border-top: 2px solid var(--nuit); margin: 22px 0 8px; }
+  .fm-chiffres div { padding: 12px 10px; border-right: 2px solid var(--nuit); border-bottom: 2px solid var(--nuit); display: grid; }
+  .fm-chiffres strong { font-size: 1.7rem; font-weight: 800; line-height: 1; } .fm-chiffres small { font-size: .9rem; color: var(--gris); } .fm-chiffres span { font-size: .82rem; color: var(--gris); }
+  .fm-chiffres .alerte strong { color: var(--rouge); }
+  .fm-sec { padding: 16px 0 4px; border-bottom: 1px solid var(--pierre); } .fm-sec:last-of-type { border-bottom: 0; }
+  .fm-sec h3 { font-size: 1.05rem; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; } .fm-sec h3 span { color: var(--gris); font-size: .85rem; font-weight: 600; }
+  .fm-sec ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .fm-sec li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; } .fm-sec li strong { grid-column: 2; font-weight: 600; } .fm-sec li em { grid-column: 2; font-style: normal; color: var(--gris); font-size: .85rem; } .fm-sec li > strong:first-child { grid-column: 1 / -1; } .fm-sec li > strong:first-child + em { grid-column: 1 / -1; }
+  .fm-pt { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--pierre-fonce); } .fm-pt.present { background: #1d7a46; } .fm-pt.absent { background: var(--rouge); } .fm-pt.excuse { background: #ffd23f; }
+  .fm-badges { display: flex; flex-wrap: wrap; gap: 6px; } .fm-badges span { padding: 4px 10px; background: #0f1f4b; color: #fff; font-size: .82rem; font-weight: 700; } .fm-int span { background: var(--pierre); color: var(--nuit); }
+  .fm-vide { color: var(--gris); margin: 0; font-size: .92rem; }
+  .fm blockquote { margin: 0; padding: 10px 14px; border-left: 4px solid var(--rouge); background: var(--pierre); }
+  .fm-pied { margin: 20px 0 0; font-weight: 700; }
+  /* Passation */
+  .ps { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .ps-etapes { margin: 16px 0 0; padding: 0; list-style: none; counter-reset: e; display: grid; gap: 14px; }
+  .ps-etapes li { counter-increment: e; display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; } .ps-etapes li::before { content: counter(e); grid-row: span 2; width: 36px; height: 36px; display: grid; place-items: center; background: #0f1f4b; color: #fff; font-weight: 800; }
+  .ps-etapes span { color: var(--gris); font-size: .92rem; }
+  .ps-garder { display: grid; gap: 6px; } .ps-p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--pierre); } .ps-p.fixe { opacity: .7; }
+  .ps-chk { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+  .ps-form { border-top: 6px solid var(--rouge); } .ps-suivi { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-weight: 600; }
+  @media (max-width: 860px) { .ps { grid-template-columns: 1fr; } .fm-chiffres { grid-template-columns: repeat(2, 1fr); } .fm-tete, .fm-corps { padding-left: 18px; padding-right: 18px; } }
 
   /* Séance du jour */
   .sl-hero.sl-live { background: #d62839; }
@@ -828,6 +886,8 @@ Message</pre></div>
   import { initTableauBord } from '../lib/tableau-bord';
   import { initSalle } from '../lib/salle';
   import { initFinitions } from '../lib/finitions';
+  import { initFicheMembre } from '../lib/fiche-membre';
+  import { initPassation } from '../lib/passation';
   initFinitions();
   import postesData from '../data/postes.json';
   const FONDATEUR = 'd2353e1e-dc9d-4d1f-a182-837a9ac48537';
@@ -850,6 +910,7 @@ Message</pre></div>
     try { initReunions(sb, { id: session.user.id }, isAdmin); } catch (e) { console.error(e); }
     initTableauBord(sb, { id: session.user.id }, isAdmin).catch((e) => console.error(e));
     initSalle(sb, me.prenom || '').catch((e) => console.error(e));
+    try { initFicheMembre(sb); if (isAdmin) initPassation(sb, session.user.id); } catch (e) { console.error(e); }
     initTournoi(sb, session).catch((e) => console.error(e));
     try { initVie(sb, session); } catch (e) { console.error(e); }
     if (isAdmin) {
@@ -1015,7 +1076,7 @@ Message</pre></div>
 
     // Adhésions
     const { data: adh } = await sb.from('adhesions').select('id, prenom, nom, classe, interets, message, user_id, created_at').order('created_at', { ascending: false });
-    document.querySelector('#adhTable tbody')!.innerHTML = (adh || []).map((a) => `<tr><td>${d(a.created_at)}</td><td><strong>${esc(a.prenom)} ${esc(a.nom)}</strong>${isAdmin ? `<br>${contact(cAdh.get(a.id))}` : ''}${a.user_id ? ' <span class="pill">compte</span>' : ''}</td><td>${esc(a.classe)}</td><td>${(a.interets || []).map((i: string) => `<span class="pill">${esc(i)}</span>`).join(' ')}</td><td class="motiv">${esc(a.message || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Aucune adhésion pour le moment.</td></tr>';
+    document.querySelector('#adhTable tbody')!.innerHTML = (adh || []).map((a) => `<tr${a.user_id ? ` data-uid="${a.user_id}"` : ''}><td>${d(a.created_at)}</td><td><strong>${esc(a.prenom)} ${esc(a.nom)}</strong>${isAdmin ? `<br>${contact(cAdh.get(a.id))}` : ''}${a.user_id ? ' <span class="pill">compte</span>' : ''}</td><td>${esc(a.classe)}</td><td>${(a.interets || []).map((i: string) => `<span class="pill">${esc(i)}</span>`).join(' ')}</td><td class="motiv">${esc(a.message || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Aucune adhésion pour le moment.</td></tr>';
     document.getElementById('exportAdh')!.addEventListener('click', () => {
       const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csv = (isAdmin ? 'date;prenom;nom;classe;email;telephone;interets;message\n' : 'date;prenom;nom;classe;interets;message\n') + (adh || []).map((a: any) => [a.created_at.slice(0, 10), a.prenom, a.nom, a.classe, ...(isAdmin ? [cAdh.get(a.id)?.email, cAdh.get(a.id)?.telephone] : []), (a.interets || []).join(', '), a.message].map(q).join(';')).join('\n');
@@ -1187,7 +1248,7 @@ Message</pre></div>
         if (e.statut === 'en_attente') return ` <span class="pill pill-gold" title="Accès bureau bloqué jusqu'à la signature">engagement à signer</span>`;
         return ''; };
       const tbody = document.querySelector('#memTable tbody')!;
-      tbody.innerHTML = (mems || []).map((p: any) => `<tr class="${p.banni ? 'banned' : ''}">
+      tbody.innerHTML = (mems || []).map((p: any) => `<tr class="${p.banni ? 'banned' : ''}" data-uid="${p.id}">
         <td><strong>${esc(p.prenom)} ${esc(p.nom)}</strong>${p.banni ? ' <span class="pill pill-gold">banni</span>' : ''}${p.id === FONDATEUR ? ' <span class="pill" title="Administrateur fondateur du site : ne peut pas être démis">fondateur</span>' : chipEng(p)}</td><td>${esc(p.classe || '')}</td>
         <td class="small admin-only">${contact(cMem.get(p.id))}</td>
         <td>${d(p.created_at)}</td>

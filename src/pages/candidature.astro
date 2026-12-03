@@ -7,7 +7,7 @@ import postes from '../data/postes.json';
     <span class="eyebrow">Candidature Parlement JPV</span>
     <h1>Le bureau se renouvelle. Présente-toi.</h1>
     <p class="lead">L'ancien bureau a terminé son mandat. Le nouveau est en cours d'élection : chaque poste est ouvert à tous les élèves du lycée.</p>
-    <span class="stamp mt-3">Élection en cours</span>
+    <span class="stamp mt-3" id="candAnnee">Élection en cours</span>
   </div></div>
 
   <section class="section">
@@ -94,6 +94,8 @@ import postes from '../data/postes.json';
   import { getSupabase, supabaseConfigured } from '../lib/supabase';
   import { getSession, getProfile } from '../lib/auth';
   import { postJSON } from '../lib/newsletter';
+  // Année des candidatures (ouverte par la passation de fin d'année)
+  if (supabaseConfigured) getSupabase().rpc('candidatures_annee').then(({ data }) => { if (data) document.getElementById('candAnnee')!.textContent = `Candidatures ouvertes · bureau ${data}`; });
   const form = document.getElementById('candForm') as HTMLFormElement, gate = document.getElementById('gate')!, msg = document.getElementById('msg')!, done = document.getElementById('done')!;
   const posteField = document.getElementById('posteField')!, motivLabel = document.getElementById('motivLabel')!;
   const syncType = () => {
