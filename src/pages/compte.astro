@@ -3,19 +3,37 @@ import Base from '../layouts/Base.astro';
 import ClasseChamps from '../components/ClasseChamps.astro';
 ---
 <Base title="Mon espace" noindex>
-  <header class="me-head">
-    <div class="container me-head-in">
-      <div class="me-id">
-        <p class="me-k">Mon espace · Parlement JPV</p>
+  <header class="sg-hero">
+    <div class="container sg-hero-in">
+      <div class="sg-intro">
+        <p class="sg-k">Ton siège au Parlement JPV</p>
         <h1 id="hello">Mon espace</h1>
         <ul class="me-etats" aria-label="État de mon compte">
           <li><a href="#notifCard" id="chipNotif">Notifications : …</a></li>
           <li><a href="#certCard" id="chipCert">Certificat : …</a></li>
           <li><a href="/profil" id="chipBadges" class="hidden">Badges : …</a></li>
         </ul>
+        <div class="me-actions"><a class="btn btn-sm me-btn-bureau hidden" id="bureauLink" href="/bureau">Espace bureau</a><button class="btn btn-sm me-btn-out" id="logout" type="button">Se déconnecter</button></div>
       </div>
-      <figure class="me-hemi hidden" id="meHemi"><div class="sl-hemi" id="meHemiSvg"></div><span class="sl-bulle" hidden></span><figcaption id="meHemiL"></figcaption></figure>
-      <div class="me-actions"><a class="btn btn-sm me-btn-bureau hidden" id="bureauLink" href="/bureau">Espace bureau</a><button class="btn btn-sm me-btn-out" id="logout" type="button">Se déconnecter</button></div>
+      <div class="sg-zone">
+        <div class="sg-carte" id="sgCarte" role="button" tabindex="0" aria-pressed="false" aria-label="Ma carte de membre. Appuie pour la retourner et voir tes distinctions.">
+          <div class="sg-face sg-recto">
+            <span class="sg-bande" aria-hidden="true"></span>
+            <div class="sg-tete"><span class="sg-logo">Parlement JPV</span><span class="sg-type">Carte de membre</span></div>
+            <p class="sg-nom" id="sgNom">&nbsp;</p>
+            <dl class="sg-infos"><div><dt>Classe</dt><dd id="sgClasse">—</dd></div><div><dt>Siège</dt><dd id="sgSiege">—</dd></div><div><dt>Membre depuis</dt><dd id="sgDepuis">—</dd></div></dl>
+            <figure class="me-hemi hidden" id="meHemi"><div class="sl-hemi" id="meHemiSvg"></div><span class="sl-bulle" hidden></span><figcaption id="meHemiL"></figcaption></figure>
+            <div class="sg-sig"><img id="sgSig" alt="Ta signature" hidden /><span>Signature du membre</span></div>
+            <span class="sg-tourne" aria-hidden="true">Retourner</span>
+          </div>
+          <div class="sg-face sg-verso">
+            <p class="sg-verso-t">Tes distinctions</p>
+            <div class="sg-tampons" id="sgTampons"></div>
+            <p class="sg-verso-p" id="sgBadgesL"></p>
+            <a class="sg-verso-a" href="/profil">Voir tout mon parcours</a>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -30,16 +48,20 @@ import ClasseChamps from '../components/ClasseChamps.astro';
       </div>
     </div>
 
-    <div class="me-layout">
-      <div class="me-main">
-        <section class="card me-seances" aria-labelledby="tSeances">
-          <div class="me-sec-h"><h2 id="tSeances">Prochaines séances</h2><a class="small" href="/evenement">Tout l'agenda</a></div>
+    <div class="sg-corps">
+        <section class="sg-sec sg-billets" aria-labelledby="tSeances">
+          <div class="me-sec-h"><h2 id="tSeances">Tes billets de séance</h2><a class="small" href="/evenement">Tout l'agenda</a></div>
           <p class="muted small">Réponds en un clic : le bureau sait à l'avance combien vous serez.</p>
           <div id="events"><p class="muted small">Chargement…</p></div>
         </section>
 
+        <section class="sg-sec sg-fil-sec" aria-labelledby="tFil">
+          <div class="me-sec-h"><h2 id="tFil">Ton fil</h2><a class="small" href="/profil">Profil d'orateur</a></div>
+          <p class="muted small">Chaque séance où tu étais présent·e trace un point de plus sur ta ligne.</p>
+          <div class="sg-fil" id="sgFil"><p class="muted small">Chargement…</p></div>
+        </section>
         <section class="me-participer" aria-labelledby="tParticiper">
-          <h2 class="me-titre" id="tParticiper">Participer</h2>
+          <h2 class="sg-h" id="tParticiper">Au Parlement</h2>
           <div class="me-tuiles">
             <a class="tuile" href="/motions"><span class="tuile-k">Motions</span><strong id="tMotions">Propose et soutiens les sujets des prochains débats</strong><span class="tuile-go" aria-hidden="true">→</span></a>
             <a class="tuile hidden" id="tuileVote" href="/elections"><span class="tuile-k">Vote</span><strong id="tVote">Élections du bureau à bulletin secret</strong><span class="tuile-go" aria-hidden="true">→</span></a>
@@ -50,9 +72,10 @@ import ClasseChamps from '../components/ClasseChamps.astro';
             <a class="tuile" href="/ecrire-au-bureau"><span class="tuile-k">Écrire au bureau</span><strong>Contacter un membre du bureau ou déposer une idée anonyme</strong><span class="tuile-go" aria-hidden="true">→</span></a>
           </div>
         </section>
-      </div>
 
-      <aside class="me-side" aria-label="Rester informé">
+        <section class="sg-sec sg-dossier" aria-labelledby="tDossier">
+          <h2 class="sg-h" id="tDossier">Ton dossier</h2>
+          <div class="sg-dossier-g">
         <a class="card me-wa" href="https://chat.whatsapp.com/DgbCKPKUfR17UUqv4DIPoI" target="_blank" rel="noopener">
           <span class="me-wa-k">Groupe WhatsApp</span>
           <strong>Rejoins le groupe du Parlement</strong>
@@ -83,11 +106,12 @@ import ClasseChamps from '../components/ClasseChamps.astro';
           <h3>Mes candidatures</h3>
           <div id="cand"><p class="muted small">Chargement…</p></div>
         </div>
-      </aside>
+          </div>
+        </section>
     </div>
 
     <section class="me-compte" aria-labelledby="tCompte">
-      <h2 class="me-titre" id="tCompte">Mon compte</h2>
+      <h2 class="sg-h" id="tCompte">Réglages</h2>
       <div class="card me-reglages">
         <div class="me-r">
           <div class="me-r-h"><h3>Mes informations</h3><p class="small muted">Nom, classe, téléphone. Ton email sert d'identifiant.</p></div>
@@ -128,6 +152,89 @@ import ClasseChamps from '../components/ClasseChamps.astro';
   .eg-banniere { display: block; background: var(--rouge); color: #fff; padding: 14px 20px; text-decoration: none; line-height: 1.45; } .eg-banniere:hover { filter: brightness(1.05); }
 </style>
 <style is:global>
+  /* ——— « Ton siège » ——— */
+  .sg-hero { background: #0f1f4b; color: #fff; position: relative; overflow: hidden; }
+  .sg-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #1d3a8a 0 33.3%, #fff 33.3% 66.6%, #d62839 66.6%); }
+  .sg-hero-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 520px); gap: clamp(24px, 4vw, 64px); align-items: center; padding-top: clamp(32px, 5vw, 64px); padding-bottom: clamp(44px, 6vw, 80px); }
+  .sg-k { margin: 0 0 10px; font-weight: 700; color: #ff9aa5; }
+  .sg-hero h1 { color: #fff; margin: 0; font-size: clamp(2.8rem, 7vw, 5.6rem); line-height: .88; letter-spacing: -0.04em; font-variation-settings: 'wdth' 78; }
+  .sg-hero .me-etats { margin-top: 22px; } .sg-hero .me-actions { margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .sg-zone { perspective: 1400px; }
+  .sg-carte { position: relative; aspect-ratio: 1.586; width: 100%; cursor: pointer; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3,1.3,.4,1); outline: none; }
+  .sg-carte:focus-visible { outline: 3px solid #ffd23f; outline-offset: 8px; }
+  .sg-carte.retournee { transform: rotateY(180deg); }
+  .sg-carte:not(.retournee):hover { transform: rotateY(-6deg) rotateX(3deg); }
+  .sg-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 14px; overflow: hidden; box-shadow: 10px 12px 0 #d62839; }
+  .sg-recto { background: #fff; color: #0f1f4b; padding: 20px 22px 16px 40px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto auto; column-gap: 12px;
+    background-image: repeating-radial-gradient(circle at 78% 120%, transparent 0 13px, rgba(15,31,75,.045) 13px 14px); }
+  .sg-bande { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: linear-gradient(180deg, #1d3a8a 0 33.3%, #fff 33.3% 66.6%, #d62839 66.6%); box-shadow: inset -1px 0 0 rgba(15,31,75,.12); }
+  .sg-tete { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #0f1f4b; padding-bottom: 8px; }
+  .sg-logo { font-weight: 800; letter-spacing: -0.02em; font-size: 1.05rem; } .sg-type { font-size: .8rem; font-weight: 700; color: #d62839; }
+  .sg-nom { grid-column: 1; align-self: end; margin: 0; font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variation-settings: 'wdth' 82; }
+  .sg-infos { grid-column: 1; display: flex; gap: 18px; margin: 10px 0 0; } .sg-infos div { display: grid; } .sg-infos dt { font-size: .68rem; color: #5d6477; font-weight: 700; } .sg-infos dd { margin: 0; font-weight: 800; font-size: .98rem; font-variant-numeric: tabular-nums; }
+  .sg-carte .me-hemi { grid-column: 2; grid-row: 2 / 4; align-self: end; width: clamp(110px, 16vw, 170px); margin: 0; max-width: none; flex: none; }
+  .sg-carte .me-hemi .sl-siege { fill: rgba(15,31,75,.16); } .sg-carte .me-hemi .sl-siege.b { fill: rgba(214,40,57,.55); } .sg-carte .me-hemi .sl-siege.moi { fill: #0f1f4b; stroke: #ffd23f; stroke-width: .05; }
+  .sg-carte .me-hemi .sl-perchoir { fill: rgba(15,31,75,.15); } .sg-carte .me-hemi figcaption { display: none; } .sg-carte .me-hemi .sl-bulle { display: none !important; }
+  .sg-sig { grid-column: 1 / -1; display: flex; align-items: end; gap: 10px; border-top: 1px dashed rgba(15,31,75,.35); margin-top: 10px; padding-top: 4px; min-height: 34px; }
+  .sg-sig img { height: 30px; max-width: 46%; object-fit: contain; object-position: left bottom; } .sg-sig span { font-size: .66rem; color: #5d6477; margin-left: auto; }
+  .sg-tourne { position: absolute; right: 14px; top: 50%; writing-mode: vertical-rl; font-size: .66rem; font-weight: 700; color: rgba(15,31,75,.4); }
+  .sg-verso { transform: rotateY(180deg); background: #0f1f4b; color: #fff; padding: 20px 24px; display: grid; grid-template-rows: auto 1fr auto auto; gap: 8px;
+    background-image: repeating-radial-gradient(circle at 20% -20%, transparent 0 13px, rgba(255,255,255,.04) 13px 14px); }
+  .sg-verso-t { margin: 0; font-weight: 800; font-size: 1.15rem; }
+  .sg-tampons { display: flex; flex-wrap: wrap; align-content: center; gap: 8px 10px; }
+  .sg-tampon { display: inline-block; padding: 5px 10px; border: 2px solid #ff5a6a; outline: 1px solid #ff5a6a; outline-offset: 2px; color: #ff8a95; font-weight: 800; font-size: .78rem; transform: rotate(var(--r, -3deg)); mix-blend-mode: screen; }
+  .sg-tampon.vide { border-style: dashed; outline: 0; color: rgba(255,255,255,.6); border-color: rgba(255,255,255,.35); transform: none; }
+  .sg-verso-p { margin: 0; font-size: .82rem; color: rgba(255,255,255,.75); } .sg-verso-a { color: #ffd23f; font-weight: 700; font-size: .88rem; }
+  @media (prefers-reduced-motion: reduce) { .sg-carte { transition: none; } .sg-carte.retournee { transform: none; } .sg-carte.retournee .sg-recto { visibility: hidden; } .sg-carte.retournee .sg-verso { transform: none; } .sg-carte:not(.retournee) .sg-verso { visibility: hidden; } }
+
+  .sg-corps { display: grid; gap: clamp(36px, 5vw, 64px); }
+  .sg-h, .sg-sec h2 { font-size: clamp(1.8rem, 4vw, 2.8rem) !important; font-weight: 800; letter-spacing: -0.03em; line-height: .95; margin: 0 0 6px; font-variation-settings: 'wdth' 82; }
+  .sg-sec { padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+  .sg-sec .me-sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 4px solid var(--nuit); padding-bottom: 10px; margin-bottom: 8px; }
+
+  /* Billets de séance */
+  #events { display: grid; gap: 16px; margin-top: 14px; }
+  #events .event { position: relative; display: grid !important; grid-template-columns: 120px minmax(0, 1fr); gap: 0; border: 3px solid var(--nuit); background: var(--blanc); padding: 0 !important; }
+  #events .event-date { display: grid; place-content: center; text-align: center; background: var(--nuit); color: var(--blanc); padding: 16px 8px; border-right: 3px dashed var(--blanc); position: relative; margin: 0 !important; border-radius: 0 !important; }
+  #events .event-date b { font-size: 2.8rem; line-height: .9; font-weight: 800; } #events .event-date span { font-weight: 700; color: #ff9aa5; }
+  #events .event::before, #events .event::after { content: ''; position: absolute; left: 107px; width: 22px; height: 22px; border-radius: 50%; background: var(--blanc); border: 3px solid var(--nuit); z-index: 2; }
+  #events .event::before { top: -13px; clip-path: inset(50% 0 0 0); } #events .event::after { bottom: -13px; clip-path: inset(0 0 50% 0); }
+  #events .event > div:last-child { padding: 16px 20px; } #events .event h3 { font-size: 1.3rem; margin: 6px 0 4px; }
+
+  /* Fil */
+  .sg-fil { overflow-x: auto; padding: 8px 0 4px; scrollbar-width: thin; }
+  .sg-fil ol { list-style: none; margin: 18px 0 0; padding: 0 0 6px; display: flex; min-width: max-content; position: relative; }
+  .sg-fil ol::before { content: ''; position: absolute; left: 12px; right: 12px; top: 11px; height: 4px; background: var(--nuit); }
+  .sg-n { position: relative; width: 150px; padding-right: 12px; display: grid; gap: 2px; }
+  .sg-n i { width: 26px; height: 26px; border-radius: 50%; background: var(--rouge); border: 4px solid var(--blanc); box-shadow: 0 0 0 3px var(--nuit); position: relative; z-index: 1; margin-bottom: 8px; }
+  .sg-n.absent i, .sg-n.excuse i { background: var(--blanc); box-shadow: 0 0 0 3px var(--pierre-fonce); } .sg-n.excuse i { box-shadow: 0 0 0 3px #e0b400; }
+  .sg-n.debut i, .sg-n.fin i { background: var(--nuit); border-radius: 4px; }
+  .sg-n b { font-size: .92rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .sg-n span { font-size: .8rem; color: var(--gris); }
+  .sg-n.absent b, .sg-n.excuse b { color: var(--gris); font-weight: 600; }
+
+  /* Au Parlement : index numéroté */
+  .me-participer .me-tuiles { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)) !important; gap: 0 !important; border-top: 4px solid var(--nuit); counter-reset: idx; }
+  .me-participer .tuile { counter-increment: idx; display: grid !important; grid-template-columns: 56px 1fr; column-gap: 8px; padding: 18px 8px 18px 0 !important; border: 0 !important; border-bottom: 1px solid var(--pierre-fonce) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; transform: none !important; }
+  .me-participer .tuile::before { content: counter(idx, decimal-leading-zero); grid-row: span 2; font-size: 1.9rem; font-weight: 800; color: var(--rouge); line-height: 1; font-variant-numeric: tabular-nums; }
+  .me-participer .tuile .tuile-k { font-size: 1.25rem !important; font-weight: 800; color: var(--nuit) !important; letter-spacing: -0.02em; }
+  .me-participer .tuile strong { font-weight: 500 !important; color: var(--gris) !important; font-size: .95rem !important; }
+  .me-participer .tuile .tuile-go { display: none !important; }
+  .me-participer .tuile:hover .tuile-k { text-decoration: underline; text-decoration-color: var(--rouge); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+
+  /* Dossier */
+  .sg-dossier-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; align-items: start; }
+  .sg-dossier-g > .card { margin: 0 !important; }
+  .me-compte { margin-top: clamp(36px, 5vw, 64px); }
+
+  @media (max-width: 860px) {
+    .sg-hero-in { grid-template-columns: 1fr; }
+    .sg-zone { max-width: 460px; width: 100%; justify-self: center; }
+    .sg-tourne { display: none; }
+    #events .event { grid-template-columns: 86px minmax(0, 1fr); } #events .event::before, #events .event::after { left: 73px; } #events .event-date b { font-size: 2rem; }
+  }
+  @media (max-width: 420px) { .sg-recto { padding: 14px 14px 12px 30px; } .sg-bande { width: 14px; } .sg-infos { gap: 10px; } .sg-carte .me-hemi { width: 90px; } }
+
   .me-hemi { margin: 0 0 -6px; width: min(100%, 460px); flex: 1 1 340px; max-width: 460px; display: grid; gap: 6px; justify-items: center; position: relative; }
   .me-hemi .sl-hemi svg { display: block; width: 100%; height: auto; overflow: visible; }
   .me-hemi .sl-siege { fill: rgba(255,255,255,.28); transform-box: fill-box; transform-origin: center; }
@@ -263,10 +370,34 @@ import ClasseChamps from '../components/ClasseChamps.astro';
       dessinerHemicycle(document.getElementById('meHemiSvg')!, (h as any).membres, (h as any).bureau, [], (h as any).rang ? { bureau: !!(h as any).est_bureau, rang: (h as any).rang } : null);
       document.getElementById('meHemiL')!.innerHTML = (h as any).rang ? `<span class="me-pt"></span>Ta place parmi <strong>${(h as any).membres}</strong> membres${(h as any).est_bureau ? ', au bureau' : ''}` : `<strong>${(h as any).membres}</strong> membres`;
     });
-    // Badges obtenus
+    // Carte de membre : recto (identité, siège, signature), verso (distinctions)
+    const carte = document.getElementById('sgCarte')!;
+    const retourner = () => { const r = carte.classList.toggle('retournee'); carte.setAttribute('aria-pressed', String(r)); };
+    carte.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) return; retourner(); });
+    carte.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); retourner(); } });
+    document.getElementById('sgNom')!.textContent = p ? `${p.prenom} ${p.nom}` : '';
+    document.getElementById('sgClasse')!.textContent = (p as any)?.classe || '—';
+    const sigSrc = document.getElementById('sigImg') as HTMLImageElement, sgSig = document.getElementById('sgSig') as HTMLImageElement;
+    const copierSig = () => { if (sigSrc.getAttribute('src')) { sgSig.src = sigSrc.src; sgSig.hidden = false; } };
+    new MutationObserver(copierSig).observe(sigSrc, { attributes: true, attributeFilter: ['src'] }); copierSig();
+    sb.rpc('hemicycle_membres').then(({ data: h }) => { if ((h as any)?.rang) document.getElementById('sgSiege')!.textContent = `${(h as any).est_bureau ? 'B-' : ''}${String((h as any).rang).padStart(2, '0')}`; });
+
+    // Badges (tampons au verso de la carte) et fil des séances
     Promise.all([sb.rpc('profil_orateur'), import('../lib/badges')]).then(([{ data: po }, { badges }]) => {
-      if (!po) return; const bs = badges({ ...(po as any), poste: (p as any)?.poste, role: (p as any)?.role } as any); const n = bs.filter((b) => b.obtenu).length;
+      if (!po) return; const P = po as any;
+      const bs = badges({ ...P, poste: (p as any)?.poste, role: (p as any)?.role } as any); const ob = bs.filter((b) => b.obtenu); const n = ob.length;
       const ch = document.getElementById('chipBadges')!; ch.classList.remove('hidden'); ch.textContent = `${n} badge${n > 1 ? 's' : ''} sur ${bs.length}`; ch.className = n ? 'ok' : 'todo';
+      if (P.membre_depuis) document.getElementById('sgDepuis')!.textContent = new Date(P.membre_depuis).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
+      document.getElementById('sgTampons')!.innerHTML = ob.slice(0, 9).map((b, i) => `<span class="sg-tampon" style="--r:${((i * 37) % 17) - 8}deg" title="${esc(b.desc)}">${esc(b.nom)}</span>`).join('') || '<span class="sg-tampon vide">Premier tampon à ta première séance</span>';
+      document.getElementById('sgBadgesL')!.textContent = n ? `${n} distinction${n > 1 ? 's' : ''} sur ${bs.length}. Elles figurent aussi sur ton certificat de fin d'année.` : "Participe aux séances, prends la parole, propose des motions : chaque étape t'apporte un tampon.";
+      // Ton fil : arrivée, puis chaque séance (présente = point plein, absence = point creux), jusqu'à aujourd'hui
+      const hist = ((P.historique || []) as any[]).filter((x) => new Date(x.date) <= new Date()).sort((x, y) => +new Date(x.date) - +new Date(y.date));
+      const fil = document.getElementById('sgFil')!;
+      const pts = [`<li class="sg-n debut"><i></i><b>Arrivée</b><span>${P.membre_depuis ? new Date(P.membre_depuis).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span></li>`,
+        ...hist.map((x) => `<li class="sg-n ${esc(x.statut)}"><i></i><b>${esc(x.titre)}</b><span>${new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}${x.statut === 'present' ? (x.camp ? ` · ${esc(x.camp)}` : '') : x.statut === 'excuse' ? ' · excusé·e' : ' · absent·e'}</span></li>`),
+        `<li class="sg-n fin"><i></i><b>Aujourd'hui</b><span>${P.seances} séance${P.seances > 1 ? 's' : ''}</span></li>`];
+      fil.innerHTML = `<ol>${pts.join('')}</ol>${hist.length ? '' : '<p class="muted small">Ton fil commence à ta première séance : inscris-toi à la prochaine !</p>'}`;
+      fil.scrollLeft = fil.scrollWidth;
     }).catch(() => {});
     if ((p as any)?.poste) document.getElementById('hello')!.insertAdjacentHTML('beforeend', ` <span class="poste-badge" style="font-size:1rem;vertical-align:middle;letter-spacing:0;background:var(--rouge);color:#fff;">${String((p as any).poste).replace(/[<>&]/g, '')}</span>`);
     if (p && ['bureau', 'admin'].includes(p.role)) document.getElementById('bureauLink')!.classList.remove('hidden');
@@ -473,7 +604,7 @@ import ClasseChamps from '../components/ClasseChamps.astro';
     // Prochains événements : je viens / je ne viens pas
     const evBox = document.getElementById('events')!;
     const evs = await fetchUpcoming();
-    if (!evs.length) evBox.innerHTML = '<p class="muted">Aucun événement programmé pour l\'instant : nos séances reprennent très bientôt.</p>';
+    if (!evs.length) evBox.innerHTML = '<p class="muted">Aucune séance programmée pour l\'instant. Tu seras prévenu·e dès que la prochaine est publiée.</p>';
     else {
       const { data: mine } = await sb.from('event_signups').select('event_key, reponse, camp, jeton').eq('user_id', session.user.id);
       const rep = new Map((mine || []).map((r) => [r.event_key, r.reponse]));
