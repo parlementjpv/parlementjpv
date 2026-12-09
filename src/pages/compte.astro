@@ -13,7 +13,7 @@ import ClasseChamps from '../components/ClasseChamps.astro';
           <li><a href="#certCard" id="chipCert">Certificat : …</a></li>
           <li><a href="/profil" id="chipBadges" class="hidden">Badges : …</a></li>
         </ul>
-        <div class="me-actions"><a class="btn btn-sm me-btn-bureau hidden" id="bureauLink" href="/bureau">Espace bureau</a><button class="btn btn-sm me-btn-out" id="logout" type="button">Se déconnecter</button></div>
+        <div class="me-actions"><button class="btn btn-sm sg-btn-reg" id="sgRegOuvrir" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button><a class="btn btn-sm me-btn-bureau hidden" id="bureauLink" href="/bureau">Espace bureau</a><button class="btn btn-sm me-btn-out" id="logout" type="button">Se déconnecter</button></div>
       </div>
       <div class="sg-zone">
         <div class="sg-carte" id="sgCarte" role="button" tabindex="0" aria-pressed="false" aria-label="Ma carte de membre. Appuie pour la retourner et voir tes distinctions.">
@@ -39,13 +39,16 @@ import ClasseChamps from '../components/ClasseChamps.astro';
 
   <section class="section me-page"><div class="container">
     <div class="me-urgent">
-      <a class="vote-alerte hidden" id="voteAlerte" href="/elections"></a>
       <div class="card hidden" id="welcome"></div>
-      <div class="me-urgent-grid">
-        <div class="card mo-card hidden" id="moVote"></div>
-        <div class="card mo-card hidden" id="moLaureat"></div>
-        <div class="card mo-card hidden" id="tnCard"></div>
-      </div>
+      <section class="sg-agir hidden" id="sgAgir" aria-labelledby="tAgir">
+        <div class="sg-agir-h"><h2 class="sg-h" id="tAgir">À toi de jouer</h2><p class="muted" id="sgAgirN"></p></div>
+        <div class="sg-agir-g" id="sgAgirG">
+          <a class="vote-alerte sg-act hidden" id="voteAlerte" href="/elections"></a>
+          <div class="card mo-card sg-act hidden" id="moVote"></div>
+          <div class="card mo-card sg-act hidden" id="tnCard"></div>
+        </div>
+      </section>
+      <div class="card mo-card hidden" id="moLaureat"></div>
     </div>
 
     <div class="sg-corps">
@@ -65,9 +68,9 @@ import ClasseChamps from '../components/ClasseChamps.astro';
           <div class="me-tuiles">
             <a class="tuile" href="/motions"><span class="tuile-k">Motions</span><strong id="tMotions">Propose et soutiens les sujets des prochains débats</strong><span class="tuile-go" aria-hidden="true">→</span></a>
             <a class="tuile hidden" id="tuileVote" href="/elections"><span class="tuile-k">Vote</span><strong id="tVote">Élections du bureau à bulletin secret</strong><span class="tuile-go" aria-hidden="true">→</span></a>
-            <a class="tuile" href="/sondages"><span class="tuile-k">Sondages</span><strong id="tSondages">Donne ton avis au bureau en un clic</strong><span class="tuile-go" aria-hidden="true">→</span></a>
-            <a class="tuile" href="/sorties"><span class="tuile-k">Sorties et visites</span><strong id="tSorties">Assemblée, Sénat, tribunal : inscris-toi aux prochaines sorties</strong><span class="tuile-go" aria-hidden="true">→</span></a>
-            <a class="tuile" href="/tournoi"><span class="tuile-k">Tournoi d'éloquence</span><strong>Affronte les autres orateurs en duel</strong><span class="tuile-go" aria-hidden="true">→</span></a>
+            <a class="tuile hidden" id="tuileSondages" href="/sondages"><span class="tuile-k">Sondages</span><strong id="tSondages">Donne ton avis au bureau en un clic</strong><span class="tuile-go" aria-hidden="true">→</span></a>
+            <a class="tuile hidden" id="tuileSorties" href="/sorties"><span class="tuile-k">Sorties et visites</span><strong id="tSorties">Assemblée, Sénat, tribunal : inscris-toi aux prochaines sorties</strong><span class="tuile-go" aria-hidden="true">→</span></a>
+            <a class="tuile hidden" id="tuileTournoi" href="/tournoi"><span class="tuile-k">Tournoi d'éloquence</span><strong>Affronte les autres orateurs en duel</strong><span class="tuile-go" aria-hidden="true">→</span></a>
             <a class="tuile" href="/profil"><span class="tuile-k">Profil d'orateur</span><strong id="tProfil">Tes séances, tes rôles et tes badges</strong><span class="tuile-go" aria-hidden="true">→</span></a>
             <a class="tuile" href="/ecrire-au-bureau"><span class="tuile-k">Écrire au bureau</span><strong>Contacter un membre du bureau ou déposer une idée anonyme</strong><span class="tuile-go" aria-hidden="true">→</span></a>
           </div>
@@ -110,8 +113,9 @@ import ClasseChamps from '../components/ClasseChamps.astro';
         </section>
     </div>
 
-    <section class="me-compte" aria-labelledby="tCompte">
-      <h2 class="sg-h" id="tCompte">Réglages</h2>
+  </div></section>
+  <dialog class="sg-dlg" id="sgReglages" aria-labelledby="tCompte">
+    <div class="sg-dlg-h"><h2 id="tCompte">Réglages</h2><button type="button" class="sg-dlg-x" id="sgRegFermer" aria-label="Fermer les réglages">×</button></div>
       <div class="card me-reglages">
         <div class="me-r">
           <div class="me-r-h"><h3>Mes informations</h3><p class="small muted">Nom, classe, téléphone. Ton email sert d'identifiant.</p></div>
@@ -145,8 +149,7 @@ import ClasseChamps from '../components/ClasseChamps.astro';
           <div class="me-r-b"><button class="btn btn-outline btn-sm" id="delAccount" type="button">Supprimer définitivement</button></div>
         </div>
       </div>
-    </section>
-  </div></section>
+  </dialog>
 </Base>
 <style>
   .eg-banniere { display: block; background: var(--rouge); color: #fff; padding: 14px 20px; text-decoration: none; line-height: 1.45; } .eg-banniere:hover { filter: brightness(1.05); }
@@ -224,9 +227,48 @@ import ClasseChamps from '../components/ClasseChamps.astro';
   .sg-sig img[hidden] { display: none !important; }
   .me-participer .tuile:hover .tuile-k { text-decoration: underline; text-decoration-color: var(--rouge); text-decoration-thickness: 3px; text-underline-offset: 4px; }
 
+  /* À toi de jouer */
+  .sg-agir { margin: 0 0 clamp(36px, 5vw, 56px); }
+  .sg-agir-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 4px solid var(--nuit); padding-bottom: 10px; margin-bottom: 18px; }
+  .sg-agir-h p { margin: 0; font-weight: 600; }
+  .sg-agir-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+  .sg-agir-g > .hidden { display: none !important; }
+  .sg-act, .sg-agir-g > .mo-card, .sg-agir-g > .vote-alerte { position: relative; display: grid !important; align-content: start; gap: 8px; margin: 0 !important; padding: 22px 22px 20px 28px !important; background: var(--blanc) !important; color: var(--nuit) !important; border: 1px solid var(--pierre-fonce) !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(15,31,75,.06), 0 8px 24px -12px rgba(15,31,75,.18) !important; text-decoration: none; overflow: hidden; transition: transform .2s ease, box-shadow .2s ease; }
+  .sg-act::before, .sg-agir-g > .mo-card::before, .sg-agir-g > .vote-alerte::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--nuit); }
+  a.sg-act:hover, .sg-agir-g > a.vote-alerte:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(15,31,75,.08), 0 16px 32px -14px rgba(15,31,75,.28) !important; }
+  .sg-agir-g > .vote-alerte::before, .sg-act-vote::before { background: var(--rouge); }
+  .sg-act-sondage::before { background: #1d3a8a; } .sg-act-sortie::before { background: #1d7a46; } .sg-agir-g > #tnCard::before { background: #e0a800; } .sg-agir-g > #moVote::before { background: #b5179e; }
+  .sg-act-k, .sg-agir-g .va-k, .sg-agir-g .mo-k { font-size: .82rem !important; font-weight: 700 !important; color: var(--rouge) !important; margin: 0 !important; letter-spacing: 0 !important; text-transform: none !important; }
+  .sg-act strong, .sg-agir-g .vote-alerte strong, .sg-agir-g .mo-card h3 { font-size: clamp(1.25rem, 2.2vw, 1.55rem) !important; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; margin: 0 !important; color: var(--nuit) !important; }
+  .sg-act-d, .sg-agir-g .vote-alerte > span:not(.va-k):not(.va-go) { color: var(--gris) !important; font-size: .95rem; }
+  .sg-act-b, .sg-agir-g .va-go { justify-self: start; margin-top: 6px; padding: 9px 16px; border-radius: 999px; background: var(--nuit); color: var(--blanc) !important; font-weight: 700; font-size: .92rem; }
+  .sg-act-vote .sg-act-b, .sg-agir-g .va-go { background: var(--rouge); }
+
+  /* Aucune séance : proposer une motion */
+  .sg-vide-motion { display: grid; gap: 10px; padding: clamp(24px, 4vw, 40px); border-radius: 14px; background: #0f1f4b; color: #fff; position: relative; overflow: hidden;
+    background-image: repeating-radial-gradient(circle at 100% 130%, transparent 0 18px, rgba(255,255,255,.05) 18px 19px); }
+  .sg-vide-motion .sg-act-k { color: #ff9aa5 !important; }
+  .sg-vide-motion strong { font-size: clamp(1.7rem, 3.6vw, 2.6rem); line-height: 1; font-weight: 800; letter-spacing: -0.03em; max-width: 20ch; font-variation-settings: 'wdth' 84; }
+  .sg-vide-motion p { margin: 0; color: rgba(255,255,255,.82); max-width: 56ch; }
+  .sg-vm-b { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .sg-vide-motion .btn-primary { background: #fff !important; color: #0f1f4b !important; border-color: #fff !important; } .sg-vide-motion .btn-outline { color: #fff !important; border-color: rgba(255,255,255,.6) !important; background: transparent !important; }
+
+  /* Réglages */
+  .sg-btn-reg { display: inline-flex !important; align-items: center; gap: 7px; background: rgba(255,255,255,.1) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.35) !important; }
+  .sg-btn-reg:hover { background: rgba(255,255,255,.2) !important; }
+  .sg-dlg { width: min(720px, calc(100vw - 24px)); max-height: min(88vh, 900px); padding: 0; border: 0; border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(15,31,75,.5); color: var(--nuit); background: var(--blanc); }
+  .sg-dlg::backdrop { background: rgba(15,31,75,.55); backdrop-filter: blur(3px); }
+  .sg-dlg-h { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; background: var(--blanc); border-bottom: 1px solid var(--pierre-fonce); }
+  .sg-dlg-h h2 { margin: 0; font-size: 1.5rem; }
+  .sg-dlg-x { border: 0; background: var(--pierre); width: 36px; height: 36px; border-radius: 50%; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--nuit); }
+  .sg-dlg .me-reglages { border: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 8px 24px 24px !important; border-radius: 0 !important; }
+  @media (prefers-reduced-motion: no-preference) { .sg-dlg[open] { animation: sg-dlg .25s ease; } @keyframes sg-dlg { from { opacity: 0; transform: translateY(16px) scale(.98); } } }
+
   /* Dossier */
   .sg-dossier-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; align-items: start; }
-  .sg-dossier-g > .card { margin: 0 !important; }
+  .sg-dossier-g > .card { margin: 0 !important; border: 1px solid var(--pierre-fonce) !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(15,31,75,.06), 0 8px 24px -14px rgba(15,31,75,.16) !important; padding: 22px !important; }
+  .sg-dossier-g > .card h3, .sg-dossier-g .cert-t { font-size: 1.15rem; }
+  #events .event { border-radius: 12px; overflow: hidden; border-width: 2px !important; } #events .event::before, #events .event::after { display: none; }
   .me-compte { margin-top: clamp(36px, 5vw, 64px); }
 
   @media (max-width: 860px) {
@@ -372,6 +414,23 @@ import ClasseChamps from '../components/ClasseChamps.astro';
       dessinerHemicycle(document.getElementById('meHemiSvg')!, (h as any).membres, (h as any).bureau, [], (h as any).rang ? { bureau: !!(h as any).est_bureau, rang: (h as any).rang } : null);
       document.getElementById('meHemiL')!.innerHTML = (h as any).rang ? `<span class="me-pt"></span>Ta place parmi <strong>${(h as any).membres}</strong> membres${(h as any).est_bureau ? ', au bureau' : ''}` : `<strong>${(h as any).membres}</strong> membres`;
     });
+    // Réglages : petite fenêtre
+    const dlg = document.getElementById('sgReglages') as HTMLDialogElement;
+    document.getElementById('sgRegOuvrir')!.addEventListener('click', () => dlg.showModal());
+    document.getElementById('sgRegFermer')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    if (location.hash === '#reglages') dlg.showModal();
+
+    // « À toi de jouer » : n'apparaît que si une action attend le membre
+    const agir = document.getElementById('sgAgir')!, agirG = document.getElementById('sgAgirG')!;
+    const majAgir = () => { const n = agirG.querySelectorAll('.sg-act:not(.hidden)').length; agir.classList.toggle('hidden', !n); document.getElementById('sgAgirN')!.textContent = n ? `${n} chose${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''}.` : ''; };
+    new MutationObserver(majAgir).observe(agirG, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    const carteAction = (genre: string, etiquette: string, titre: string, detail: string, lien: string, bouton: string) => {
+      const a = document.createElement('a'); a.className = `sg-act sg-act-${genre}`; a.href = u(lien);
+      a.innerHTML = `<span class="sg-act-k">${esc(etiquette)}</span><strong>${esc(titre)}</strong>${detail ? `<span class="sg-act-d">${esc(detail)}</span>` : ''}<span class="sg-act-b">${esc(bouton)}</span>`;
+      agirG.appendChild(a);
+    };
+
     // Carte de membre : recto (identité, siège, signature), verso (distinctions)
     const carte = document.getElementById('sgCarte')!;
     const retourner = () => { const r = carte.classList.toggle('retournee'); carte.setAttribute('aria-pressed', String(r)); };
@@ -547,16 +606,22 @@ import ClasseChamps from '../components/ClasseChamps.astro';
         el.innerHTML = `<p class="mo-k">Tournoi d'éloquence</p><h3>${esc(ouvert.nom)}</h3><p class="small muted">${ouvert.moi_inscrit ? 'Tu es inscrit. Tu recevras ton premier duel après le tirage au sort.' : `Inscriptions ouvertes${ouvert.fin_inscriptions ? ` jusqu'au ${new Date(ouvert.fin_inscriptions).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''} · ${ouvert.inscrits} inscrit${ouvert.inscrits > 1 ? 's' : ''}.`}</p>
           <a class="btn ${ouvert.moi_inscrit ? 'btn-outline' : 'btn-primary'} btn-sm" href="${u('/tournoi')}">${ouvert.moi_inscrit ? 'Voir le tournoi' : 'Je m\'inscris'}</a>`;
       } else return;
-      el.classList.remove('hidden');
+      el.classList.remove('hidden'); document.getElementById('tuileTournoi')!.classList.remove('hidden');
     });
     sb.rpc('sondages_liste').then(({ data }) => {
-      const n = ((data as any[]) || []).filter((s) => s.ouvert && !s.mon_choix).length;
+      const ouverts = ((data as any[]) || []).filter((s) => s.ouvert); const attente = ouverts.filter((s) => !s.mon_choix); const n = attente.length;
+      if (ouverts.length) document.getElementById('tuileSondages')!.classList.remove('hidden');
       if (n) document.getElementById('tSondages')!.textContent = `${n} sondage${n > 1 ? 's attendent' : ' attend'} ta réponse`;
+      for (const sd of attente.slice(0, 2)) carteAction('sondage', 'Sondage', sd.question, sd.fin ? `Réponds avant le ${new Date(sd.fin).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : 'Le bureau attend ton avis.', '/sondages', 'Je réponds');
     });
     sb.rpc('sorties_liste').then(({ data }) => {
       const ss = ((data as any[]) || []).filter((s) => !s.annule && new Date(s.quand) > new Date());
       const moi = ss.find((s) => s.mon_statut === 'inscrit');
       const t = document.getElementById('tSorties')!;
+      if (ss.length) document.getElementById('tuileSorties')!.classList.remove('hidden');
+      const dateS = (q: string) => new Date(q).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      if (moi && moi.autorisation && !moi.mon_autorisation) carteAction('sortie', 'Sortie · autorisation', `${moi.titre} : rapporte ton autorisation`, `Le ${dateS(moi.quand)}. Sans autorisation signée, tu ne pourras pas partir.`, '/sorties', 'Voir la sortie');
+      else if (!moi) { const libre = ss.find((x) => !x.mon_statut && !x.complet); if (libre) carteAction('sortie', 'Sortie', libre.titre, `Le ${dateS(libre.quand)}${libre.lieu ? ` · ${libre.lieu}` : ''}`, '/sorties', "Je m'inscris"); }
       if (moi) t.textContent = `Inscrit·e : ${moi.titre}, le ${new Date(moi.quand).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}${moi.autorisation && !moi.mon_autorisation ? ' (autorisation à rapporter)' : ''}`;
       else if (ss.length) t.textContent = `${ss.length} sortie${ss.length > 1 ? 's' : ''} à venir : ${ss[0].titre}`;
     });
@@ -610,7 +675,7 @@ import ClasseChamps from '../components/ClasseChamps.astro';
     // Prochains événements : je viens / je ne viens pas
     const evBox = document.getElementById('events')!;
     const evs = await fetchUpcoming();
-    if (!evs.length) evBox.innerHTML = '<p class="muted">Aucune séance programmée pour l\'instant. Tu seras prévenu·e dès que la prochaine est publiée.</p>';
+    if (!evs.length) evBox.innerHTML = `<div class="sg-vide-motion"><span class="sg-act-k">Aucune séance programmée</span><strong>Et si le prochain débat venait de toi ?</strong><p>Propose un sujet de motion : les membres le soutiennent, et le bureau choisit les sujets des prochaines séances parmi les plus soutenus.</p><div class="sg-vm-b"><a class="btn btn-primary" href="${u('/motions')}">Proposer une motion</a><a class="btn btn-outline" href="${u('/motions')}#liste">Voir les motions</a></div></div>`;
     else {
       const { data: mine } = await sb.from('event_signups').select('event_key, reponse, camp, jeton').eq('user_id', session.user.id);
       const rep = new Map((mine || []).map((r) => [r.event_key, r.reponse]));
