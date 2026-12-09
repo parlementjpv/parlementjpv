@@ -431,8 +431,11 @@ import ClasseChamps from '../components/ClasseChamps.astro';
 
     // Nouveau membre : signature du certificat, puis email de bienvenue (guide d'installation + certificat en pièce jointe)
     if (p && !(p as any).guide_envoye_at) {
-      if (!aSigne) await signer(`Bienvenue ${p.prenom || ''} !`.replace(' !', ' !'), "Signe ta carte de membre : ta signature figurera sur ton certificat de membre, que nous t'envoyons par email avec le guide pour installer l'application.", null);
-      postJSON('/api/bienvenue', {}, session.access_token).catch(() => {});
+      // Sans bloquer le reste de la page : la fenêtre de signature s'ouvre pendant que tout se charge
+      (async () => {
+        if (!aSigne) await signer(`Bienvenue ${p.prenom || ''} !`, "Signe ta carte de membre : ta signature figurera sur ton certificat de membre, que nous t'envoyons par email avec le guide pour installer l'application.", null);
+        postJSON('/api/bienvenue', {}, session.access_token).catch(() => {});
+      })();
     }
 
     // Notifications push
