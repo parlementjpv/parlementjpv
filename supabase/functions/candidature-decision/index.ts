@@ -1,4 +1,5 @@
 import { admin, sendMail, json, userFromRequest, esc, layout, button, SITE, cors, readJson, journal } from '../_shared/lib.ts';
+import { attribuerPoste, POSTES } from '../_shared/nomination.ts';
 
 /** Email : le bureau pense que la candidature a été rédigée par une IA et propose de la réécrire. */
 function mailIA(prenom: string, objet: string) {
@@ -56,10 +57,34 @@ Deno.serve(async (req) => {
   const LIB: Record<string, string> = { acceptee: 'accepté', refusee: 'refusé', en_cours: 'mis en cours', nouvelle: 'rouvert' };
   await journal(me.user.id, 'Membres', `a ${LIB[b.statut] || b.statut} la candidature de ${c.prenom} ${c.nom}${c.poste ? ` (${c.poste})` : ''}`);
 
+  // Candidature acceptée pour un poste du bureau : le candidat est aussitôt nommé à ce poste, comme le ferait
+  // l'administrateur (set-role) : l'ancien titulaire le perd, engagement à signer envoyé par email.
+  // Jamais pour un poste inconnu (« Peu importe »…), un compte supprimé ou suspendu, ni s'il occupe déjà ce poste.
+  let nomination: { nomme: boolean; ancien: string | null; poste: string | null; nom: string | null; engagement: boolean } = { nomme: false, ancien: null, poste: null, nom: null, engagement: false };
+  let avertissement = '';
+  if (c.statut === 'acceptee' && avant.statut !== 'acceptee' && c.user_id && typeof c.poste === 'string' && POSTES.includes(c.poste)) {
+    const { data: cible } = await db.from('profiles').select('role, banni, poste').eq('id', c.user_id).maybeSingle();
+    if (cible && !cible.banni && cible.poste !== c.poste) {
+      const parNom = [me.profile?.prenom, me.profile?.nom].filter(Boolean).join(' ');
+      const r = await attribuerPoste(db, c.user_id, c.poste, cible, me.user.id, parNom);
+      if (r.ok) {
+        nomination = { nomme: true, ancien: r.ancien, poste: c.poste, nom: `${r.prenom || c.prenom} ${r.nom || c.nom}`, engagement: r.engagement };
+        await journal(me.user.id, 'Membres', `a nommé ${nomination.nom} ${c.poste}${r.ancien ? ` (à la place de ${r.ancien})` : ''} en acceptant sa candidature`);
+      } else {
+        console.error('nomination', r.error);
+        avertissement = `Candidature acceptée, mais la nomination au poste ${c.poste} n'a pas pu se faire : ${r.error}`;
+      }
+    }
+  }
+  const avec = (o: Record<string, unknown>) => {
+    const w = [avertissement, typeof o.warning === 'string' ? o.warning : ''].filter(Boolean).join(' ');
+    return { ...o, ...nomination, ...(w ? { warning: w } : {}) };
+  };
+
   // Email au candidat dès que le bureau répond : changement de statut (en cours, acceptée, refusée) ou nouveau message.
   const statutChange = avant.statut !== c.statut && c.statut !== 'nouvelle';
   const messageChange = (c.note_bureau || '') !== (avant.note_bureau || '') && !!c.note_bureau;
-  if (!statutChange && !messageChange) return json(req, 200, { ok: true, emailed: false });
+  if (!statutChange && !messageChange) return json(req, 200, avec({ ok: true, emailed: false }));
 
   const objet = c.type === 'bureau' ? (c.poste && c.poste !== 'Peu importe' ? `au poste de ${c.poste}` : 'au bureau') : "au Parlement JPV";
   const html = layout({ title: `${esc(c.prenom)}, le bureau a répondu à ta candidature`, body:
@@ -71,7 +96,7 @@ Deno.serve(async (req) => {
     await sendMail({ to: c.email, subject: 'Le bureau a répondu à ta candidature — Parlement JPV', html });
   } catch (e) {
     console.error('mail', e);
-    return json(req, 200, { ok: true, emailed: false, warning: "Réponse enregistrée, mais l'email n'a pas pu partir." });
+    return json(req, 200, avec({ ok: true, emailed: false, warning: "Réponse enregistrée, mais l'email n'a pas pu partir." }));
   }
-  return json(req, 200, { ok: true, emailed: true });
+  return json(req, 200, avec({ ok: true, emailed: true }));
 });

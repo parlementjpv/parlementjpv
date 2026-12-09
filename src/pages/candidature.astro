@@ -95,6 +95,7 @@ import postes from '../data/postes.json';
   import { getSession, getProfile } from '../lib/auth';
   import { postJSON } from '../lib/newsletter';
   import postes from '../data/postes.json';
+  import { postesLibres } from '../lib/postes-libres';
   // En-tête automatique : postes encore libres (bureau_public) et année des candidatures (ouverte par la passation de fin d'année)
   if (supabaseConfigured) {
     const sb = getSupabase();
@@ -103,8 +104,7 @@ import postes from '../data/postes.json';
       const an = !annee.error && annee.data ? String(annee.data) : '';
       const ouvertes = an ? `Candidatures ouvertes · bureau ${an}` : 'Candidatures ouvertes';
       if (bureau.error || !Array.isArray(bureau.data)) { if (an) tampon.textContent = ouvertes; return; }
-      const pris = new Set((bureau.data as any[]).map((x) => x.poste));
-      const libres = postes.map((p) => p.titre).filter((t) => !pris.has(t));
+      const libres = postesLibres(bureau.data as { poste?: string | null }[]);
       const liste = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0]);
       if (libres.length) {
         titre.textContent = 'Rejoins le bureau du Parlement JPV.';

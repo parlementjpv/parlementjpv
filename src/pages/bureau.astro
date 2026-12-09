@@ -993,9 +993,15 @@ Message</pre></div>
     const motivOf = (c: any) => `${esc(c.motivation)}${c.experience ? `<br><em class="muted">Exp. : ${esc(c.experience)}</em>` : ''}${c.disponibilites ? `<br><span class="muted">Dispo : ${esc(c.disponibilites)}</span>` : ''}`;
     const who = (c: any) => `<strong>${esc(c.prenom)} ${esc(c.nom)}</strong><br><span class="muted">${esc(c.classe)}${isAdmin ? `<br>${contact(cCand.get(c.id))}` : ''}</span>`;
     async function decide(id: string, statut: string, note?: string) {
-      const r = await postJSON<{ emailed: boolean; warning?: string }>('/api/candidature-decision', { id, statut, note }, session.access_token);
+      const r = await postJSON<{ emailed: boolean; warning?: string; nomme?: boolean; ancien?: string | null; poste?: string | null; nom?: string | null; engagement?: boolean }>('/api/candidature-decision', { id, statut, note }, session.access_token);
       if (!r.ok) { candMsg.innerHTML = `<div class="alert alert-err">${esc(r.error)}</div>`; return false; }
       candMsg.innerHTML = r.data.warning ? `<div class="alert alert-err">${esc(r.data.warning)}</div>` : r.data.emailed ? '<div class="alert alert-ok">Réponse enregistrée : un email a prévenu le candidat de consulter son espace.</div>' : '<div class="alert alert-ok">Enregistré.</div>';
+      // Candidature acceptée pour un poste du bureau : le candidat vient d'être nommé à ce poste
+      if (r.data.nomme && r.data.poste) {
+        alert(`Candidature acceptée : ${r.data.nom} est nommé·e ${r.data.poste}.`
+          + (r.data.engagement ? ' Il ou elle reçoit l\'email pour signer son engagement.' : '')
+          + (r.data.ancien ? ` ${r.data.ancien} n'est plus ${r.data.poste}.` : ''));
+      }
       return true;
     }
     async function loadCands() {
@@ -1011,7 +1017,8 @@ Message</pre></div>
       tb.querySelectorAll<HTMLButtonElement>('.dec').forEach((b) => b.addEventListener('click', async () => {
         const c: any = open.find((x: any) => x.id === b.dataset.id); const s0 = b.dataset.s!;
         const note = (tb.querySelector(`.note[data-id="${b.dataset.id}"]`) as HTMLTextAreaElement).value;
-        if (s0 !== 'en_cours' && !confirm(`${s0 === 'acceptee' ? 'Accepter' : 'Refuser'} la candidature de ${c.prenom} ${c.nom} ?\nUn email automatique lui sera envoyé${note.trim() ? ' avec ton message' : ''}.`)) return;
+        const nommera = s0 === 'acceptee' && c.user_id && POSTES.includes(c.poste);
+        if (s0 !== 'en_cours' && !confirm(`${s0 === 'acceptee' ? 'Accepter' : 'Refuser'} la candidature de ${c.prenom} ${c.nom} ?\n${nommera ? `Il ou elle sera aussitôt nommé·e ${c.poste} (l'éventuel titulaire actuel perdra ce poste) et recevra l'email pour signer son engagement.\n` : ''}Un email automatique lui sera envoyé${note.trim() ? ' avec ton message' : ''}.`)) return;
         b.disabled = true; if (await decide(b.dataset.id!, s0, note)) loadCands(); else b.disabled = false;
       }));
       tb.querySelectorAll<HTMLButtonElement>('.ia').forEach((b) => b.addEventListener('click', async () => {

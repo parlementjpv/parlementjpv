@@ -70,7 +70,7 @@ const turnstile = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
   <style is:inline set:html={`@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-display:swap;font-weight:200 800;font-stretch:75% 100%;src:url(${base}/fonts/bricolage-grotesque-latin.woff2) format('woff2');}`}></style>
   <script is:inline>
-    (function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);var m=localStorage.getItem('jpv_compte');for(var i=0;i<localStorage.length&&!m;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))m='1';}if(m)document.documentElement.classList.add('membre');}catch(e){}})();
+    (function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);var m=localStorage.getItem('jpv_compte');for(var i=0;i<localStorage.length&&!m;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))m='1';}if(m)document.documentElement.classList.add('membre');if(localStorage.getItem('jpv_postes_libres')==='0')document.documentElement.classList.add('bureau-complet');}catch(e){}})();
   </script>
   <script is:inline define:vars={{ base }}>
     // Application installée : uniquement l'espace membre (pas le site vitrine)
@@ -99,6 +99,11 @@ const turnstile = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   <script>
     import { refreshAuthUI } from '../lib/auth';
     refreshAuthUI();
+  </script>
+  <script>
+    // Liens « Candidature » (data-si-postes-libres) masqués tant qu'aucun poste du bureau n'est libre
+    import { initPostesLibres } from '../lib/postes-libres';
+    initPostesLibres();
   </script>
   <script>
     // Bandeau « Prochaine séance » : affiché seulement si une séance publiée et non annulée est à venir

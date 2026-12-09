@@ -20,7 +20,7 @@ const motions = data.events.filter((e) => e.type === 'Débat' || e.type === 'Con
         <div class="hero-actions">
           <a class="btn btn-primary hide-member" href="/inscription">Rejoindre l'instance</a>
           <a class="btn btn-primary show-member" href="/evenement">Voir les événements</a>
-          <a class="btn btn-outline" href="/candidature">Candidater au bureau</a>
+          <a class="btn btn-outline" href="/candidature" data-si-postes-libres>Candidater au bureau</a>
         </div>
       </div>
       <div class="hero-visual">
@@ -115,7 +115,7 @@ const motions = data.events.filter((e) => e.type === 'Débat' || e.type === 'Con
     </div>
   </section>
 
-  <section class="section-tight">
+  <section class="section-tight" data-si-postes-libres>
     <div class="container">
       <div class="cta-band">
         <div><h2>Le nouveau bureau est en cours d'élection.</h2><p>Tous les postes sont ouverts. Dis-nous lequel tu vises et ce que tu ferais cette année.</p></div>

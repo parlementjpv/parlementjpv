@@ -1,7 +1,6 @@
 import { admin, json, userFromRequest, cors, readJson, sendMail, layout, esc, FROM, journal , FONDATEUR } from '../_shared/lib.ts';
 import { creerEngagement } from '../_shared/engagement.ts';
-
-const POSTES = ['Président·e', 'Vice-président·e', 'Secrétaire général·e', 'Trésorier·e', 'Responsable Débat', 'Responsable Éloquence', 'Responsable Conférences', 'Responsable Visites', 'Responsable Communication'];
+import { attribuerPoste } from '../_shared/nomination.ts';
 
 /** Rôle d'accès (membre / bureau / admin) et poste au bureau (Président·e…). Réservé aux admins. */
 Deno.serve(async (req) => {
@@ -42,25 +41,11 @@ Deno.serve(async (req) => {
 
   if ('poste' in b) {
     const poste = b.poste || null;
-    if (poste && !POSTES.includes(poste)) return json(req, 400, { error: 'Poste invalide.' });
-    if (poste && cible.banni) return json(req, 400, { error: 'Un compte suspendu ne peut pas recevoir de poste.' });
-    let ancien: string | null = null;
-    if (poste) {
-      // Un poste n'a qu'un titulaire : l'ancien le perd automatiquement
-      const { data: prev } = await db.from('profiles').select('id, prenom, nom').eq('poste', poste).neq('id', b.userId).maybeSingle();
-      if (prev) { ancien = `${prev.prenom} ${prev.nom}`; await db.from('profiles').update({ poste: null }).eq('id', prev.id); }
-    }
-    // Recevoir un poste donne accès à l'espace bureau
-    const maj: Record<string, unknown> = { poste };
-    if (poste && cible.role === 'membre') maj.role = 'bureau';
-    const { error } = await db.from('profiles').update(maj).eq('id', b.userId);
-    if (error) return json(req, 500, { error: error.message });
-    const { data: qn } = await db.from('profiles').select('prenom, nom').eq('id', b.userId).maybeSingle();
-    // Nouveau poste : engagement à signer (email de nomination), accès bureau bloqué d'ici là
-    let engagement = false;
-    if (poste && poste !== cible.poste && b.userId !== me.user.id) engagement = await creerEngagement(db, b.userId, (maj.role as string) ?? cible.role, poste, parNom);
-    await journal(me.user.id, 'Membres', poste ? `a nommé ${qn?.prenom} ${qn?.nom} ${poste}${ancien ? ` (à la place de ${ancien})` : ''}` : `a retiré le poste de ${qn?.prenom} ${qn?.nom}`);
-    return json(req, 200, { ok: true, ancien, role: maj.role ?? cible.role, engagement });
+    // Un seul titulaire par poste, accès bureau, engagement à signer (email de nomination) : voir _shared/nomination.ts
+    const r = await attribuerPoste(db, b.userId, poste, cible, me.user.id, parNom);
+    if (!r.ok) return json(req, r.status, { error: r.error });
+    await journal(me.user.id, 'Membres', poste ? `a nommé ${r.prenom} ${r.nom} ${poste}${r.ancien ? ` (à la place de ${r.ancien})` : ''}` : `a retiré le poste de ${r.prenom} ${r.nom}`);
+    return json(req, 200, { ok: true, ancien: r.ancien, role: r.role, engagement: r.engagement });
   }
 
   if (!['membre', 'bureau', 'admin'].includes(b.role)) return json(req, 400, { error: 'Rôle invalide.' });

@@ -150,6 +150,8 @@ h4 { font-size: 1.1rem; }
 .alert-info { border-color: var(--bleu); }
 .hidden { display: none !important; }
 .membre .hide-member { display: none !important; }
+/* Bureau au complet : plus d'invitation à candidater (classe posée par Base.astro, voir src/lib/postes-libres.ts) */
+.bureau-complet [data-si-postes-libres] { display: none !important; }
 .show-member { display: none !important; }
 .membre .show-member { display: revert !important; }
 

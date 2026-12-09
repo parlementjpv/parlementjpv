@@ -4,7 +4,7 @@ const links = [
   { href: '/evenement', label: 'Séances' },
   { href: '/actualites', label: 'Actualités' },
   { href: '/qui-sommes-nous', label: 'Le bureau' },
-  { href: '/candidature', label: 'Candidature' },
+  { href: '/candidature', label: 'Candidature', siPostesLibres: true },
 ];
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const current = Astro.url.pathname.replace(BASE, '').replace(/\/$/, '') || '/';
@@ -16,7 +16,7 @@ const current = Astro.url.pathname.replace(BASE, '').replace(/\/$/, '') || '/';
       <span>Parlement<br />JPV</span>
     </a>
     <nav class="nav-links" aria-label="Navigation principale">
-      {links.map((l) => <a href={l.href} aria-current={current === l.href ? 'page' : undefined}>{l.label}</a>)}
+      {links.map((l) => <a href={l.href} aria-current={current === l.href ? 'page' : undefined} data-si-postes-libres={l.siPostesLibres ? '' : undefined}>{l.label}</a>)}
     </nav>
     <div class="nav-actions">
       <a class="btn btn-outline btn-sm nav-cta hide-member" href="/inscription">Rejoindre l'instance</a>
@@ -28,7 +28,7 @@ const current = Astro.url.pathname.replace(BASE, '').replace(/\/$/, '') || '/';
     </div>
   </div>
   <nav class="mobile-nav" id="mobileNav" aria-label="Navigation mobile">
-    {links.map((l) => <a href={l.href}>{l.label}</a>)}
+    {links.map((l) => <a href={l.href} data-si-postes-libres={l.siPostesLibres ? '' : undefined}>{l.label}</a>)}
     <a href="/charte">Charte</a>
     <a href="/newsletter">Newsletter</a>
     <a href="/contact">Contact</a>
