@@ -11,7 +11,7 @@ const items = [
   <div class="page-head"><div class="container"><span class="eyebrow">Dans la presse et sur les réseaux</span><h1>Ils parlent de nous</h1></div></div>
   <section class="section"><div class="container grid grid-2">
     {items.map((i) => (
-      <div class="card"><h3>{i.t}</h3><p class="muted">{i.d}</p>{i.u ? <a class="btn btn-outline btn-sm" href={i.u} target="_blank" rel="noopener">Ouvrir</a> : <span class="small muted">Lien à venir</span>}</div>
+      <div class="card"><h3>{i.t}</h3><p class="muted">{i.d}</p>{i.u ? <a class="btn btn-outline btn-sm" href={i.u} target="_blank" rel="noopener">Ouvrir</a> : null}</div>
     ))}
   </div></section>
 </Base>

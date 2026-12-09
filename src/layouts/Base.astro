@@ -89,10 +89,7 @@ const turnstile = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
   {!minimal && (
-    <div class="notice hide-member">
-      Toutes nos actions reprennent très bientôt. Le nouveau bureau est en cours d'élection.
-      <a href="/inscription">Rejoindre l'instance</a>
-    </div>
+    <div class="notice" id="prochaineSeance" hidden></div>
   )}
   <Header />
   <main id="main">
@@ -102,6 +99,32 @@ const turnstile = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   <script>
     import { refreshAuthUI } from '../lib/auth';
     refreshAuthUI();
+  </script>
+  <script>
+    // Bandeau « Prochaine séance » : affiché seulement si une séance publiée et non annulée est à venir
+    import { getSupabase, supabaseConfigured } from '../lib/supabase';
+    import { u } from '../lib/url';
+    const bandeau = document.getElementById('prochaineSeance');
+    if (bandeau && supabaseConfigured) {
+      getSupabase().from('events').select('id, title, type, starts_at, location')
+        .eq('published', true).is('annule_at', null).gte('starts_at', new Date().toISOString())
+        .order('starts_at').limit(1)
+        .then(({ data, error }) => {
+          const ev = !error && data?.[0];
+          if (!ev) return;
+          const tz = { timeZone: 'Europe/Paris' } as const;
+          const d = new Date(ev.starts_at);
+          const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...tz }).format(d);
+          const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', ...tz }).format(d).replace(':', 'h');
+          const titre = ev.title.length > 70 ? ev.title.slice(0, 68).trimEnd() + '…' : ev.title;
+          const texte = `Prochaine séance : ${jour} à ${heure}${ev.location ? ` · ${ev.location}` : ''} — ${titre}`;
+          const lien = document.createElement('a');
+          lien.href = `${u('/evenement/')}?e=${encodeURIComponent(ev.id)}`;
+          lien.textContent = 'Je réponds';
+          bandeau.replaceChildren(document.createTextNode(texte + ' '), lien);
+          bandeau.hidden = false;
+        }, () => {});
+    }
   </script>
 </body>
 </html>

@@ -2,12 +2,12 @@
 import Base from '../layouts/Base.astro';
 import postes from '../data/postes.json';
 ---
-<Base title="Candidature" description="Candidater au Parlement JPV : élection du nouveau bureau et adhésion des membres.">
+<Base title="Candidature" description="Candidater au bureau du Parlement JPV : les postes, le rôle de chacun et le formulaire de candidature en ligne.">
   <div class="page-head"><div class="container">
     <span class="eyebrow">Candidature Parlement JPV</span>
-    <h1>Le bureau se renouvelle. Présente-toi.</h1>
-    <p class="lead">L'ancien bureau a terminé son mandat. Le nouveau est en cours d'élection : chaque poste est ouvert à tous les élèves du lycée.</p>
-    <span class="stamp mt-3" id="candAnnee">Élection en cours</span>
+    <h1 id="candTitre">Rejoins le bureau du Parlement JPV.</h1>
+    <p class="lead" id="candLead">Débats, éloquence, conférences, visites, communication : chaque poste du bureau est ouvert à tous les élèves du lycée.</p>
+    <span class="stamp mt-3" id="candAnnee">Candidatures au bureau</span>
   </div></div>
 
   <section class="section">
@@ -94,8 +94,35 @@ import postes from '../data/postes.json';
   import { getSupabase, supabaseConfigured } from '../lib/supabase';
   import { getSession, getProfile } from '../lib/auth';
   import { postJSON } from '../lib/newsletter';
-  // Année des candidatures (ouverte par la passation de fin d'année)
-  if (supabaseConfigured) getSupabase().rpc('candidatures_annee').then(({ data }) => { if (data) document.getElementById('candAnnee')!.textContent = `Candidatures ouvertes · bureau ${data}`; });
+  import postes from '../data/postes.json';
+  // En-tête automatique : postes encore libres (bureau_public) et année des candidatures (ouverte par la passation de fin d'année)
+  if (supabaseConfigured) {
+    const sb = getSupabase();
+    Promise.all([sb.rpc('bureau_public'), sb.rpc('candidatures_annee')]).then(([bureau, annee]) => {
+      const tampon = document.getElementById('candAnnee')!, titre = document.getElementById('candTitre')!, lead = document.getElementById('candLead')!;
+      const an = !annee.error && annee.data ? String(annee.data) : '';
+      const ouvertes = an ? `Candidatures ouvertes · bureau ${an}` : 'Candidatures ouvertes';
+      if (bureau.error || !Array.isArray(bureau.data)) { if (an) tampon.textContent = ouvertes; return; }
+      const pris = new Set((bureau.data as any[]).map((x) => x.poste));
+      const libres = postes.map((p) => p.titre).filter((t) => !pris.has(t));
+      const liste = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0]);
+      if (libres.length) {
+        titre.textContent = 'Rejoins le bureau du Parlement JPV.';
+        lead.textContent = libres.length === postes.length
+          ? 'Tous les postes du bureau sont à pourvoir. Chacun est ouvert à tous les élèves du lycée.'
+          : `${libres.length > 1 ? 'Postes encore libres' : 'Poste encore libre'} : ${liste(libres)}. ${libres.length > 1 ? 'Chacun est ouvert' : 'Il est ouvert'} à tous les élèves du lycée.`;
+        tampon.textContent = ouvertes;
+      } else if (an) {
+        titre.textContent = 'Rejoins le bureau du Parlement JPV.';
+        lead.textContent = `Le bureau actuel est au complet, mais les candidatures pour le bureau ${an} sont ouvertes : chaque poste est ouvert à tous les élèves du lycée.`;
+        tampon.textContent = ouvertes;
+      } else {
+        titre.textContent = 'Le bureau est au complet.';
+        lead.textContent = "Tous les postes sont pourvus cette année. Tu peux quand même candidater dès maintenant pour l'an prochain, ou simplement te faire connaître du bureau.";
+        tampon.textContent = 'Bureau au complet';
+      }
+    }, () => {});
+  }
   const form = document.getElementById('candForm') as HTMLFormElement, gate = document.getElementById('gate')!, msg = document.getElementById('msg')!, done = document.getElementById('done')!;
   const posteField = document.getElementById('posteField')!, motivLabel = document.getElementById('motivLabel')!;
   const syncType = () => {
