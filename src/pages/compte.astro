@@ -200,7 +200,7 @@ import ClasseChamps from '../components/ClasseChamps.astro';
   #events .event-date b { font-size: 2.8rem; line-height: .9; font-weight: 800; } #events .event-date span { font-weight: 700; color: #ff9aa5; }
   #events .event::before, #events .event::after { content: ''; position: absolute; left: 107px; width: 22px; height: 22px; border-radius: 50%; background: var(--blanc); border: 3px solid var(--nuit); z-index: 2; }
   #events .event::before { top: -13px; clip-path: inset(50% 0 0 0); } #events .event::after { bottom: -13px; clip-path: inset(0 0 50% 0); }
-  #events .event > div:last-child { padding: 16px 20px; } #events .event h3 { font-size: 1.3rem; margin: 6px 0 4px; }
+  #events .event > div:last-child { padding: 16px 20px; min-width: 0; } #events .event h3 { font-size: 1.3rem; margin: 6px 0 4px; overflow-wrap: anywhere; } #events .event .flex { flex-wrap: wrap; } #events .event .meta { overflow-wrap: anywhere; }
 
   /* Fil */
   .sg-fil { overflow-x: auto; padding: 8px 0 4px; scrollbar-width: thin; }
@@ -233,7 +233,7 @@ import ClasseChamps from '../components/ClasseChamps.astro';
     .sg-hero-in { grid-template-columns: 1fr; }
     .sg-zone { max-width: 460px; width: 100%; justify-self: center; }
     .sg-tourne { display: none; }
-    #events .event { grid-template-columns: 86px minmax(0, 1fr); } #events .event::before, #events .event::after { left: 73px; } #events .event-date b { font-size: 2rem; }
+    #events .event { grid-template-columns: 86px minmax(0, 1fr); } #events .event > div:last-child { padding: 12px 12px; } #events .event h3 { font-size: 1.08rem; } #events .event::before, #events .event::after { left: 73px; } #events .event-date b { font-size: 2rem; }
   }
   @media (max-width: 480px) { .sg-recto { padding: 14px 14px 10px 28px; } .sg-bande { width: 13px; } .sg-infos { gap: 12px; } .sg-infos dd { font-size: .82rem; white-space: nowrap; } .sg-infos dt { white-space: nowrap; } .sg-carte .me-hemi { width: 84px; } .sg-nom { font-size: 1.35rem; } }
 
