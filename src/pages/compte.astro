@@ -232,7 +232,7 @@ import ClasseChamps from '../components/ClasseChamps.astro';
   .sg-agir-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 4px solid var(--nuit); padding-bottom: 10px; margin-bottom: 18px; }
   .sg-agir-h p { margin: 0; font-weight: 600; }
   .sg-agir-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
-  .sg-agir-g > .hidden { display: none !important; }
+  .sg-agir-g > .hidden.hidden, .sg-agir-g > .mo-card.hidden, .sg-agir-g > .vote-alerte.hidden { display: none !important; }
   .sg-act, .sg-agir-g > .mo-card, .sg-agir-g > .vote-alerte { position: relative; display: grid !important; align-content: start; gap: 8px; margin: 0 !important; padding: 22px 22px 20px 28px !important; background: var(--blanc) !important; color: var(--nuit) !important; border: 1px solid var(--pierre-fonce) !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(15,31,75,.06), 0 8px 24px -12px rgba(15,31,75,.18) !important; text-decoration: none; overflow: hidden; transition: transform .2s ease, box-shadow .2s ease; }
   .sg-act::before, .sg-agir-g > .mo-card::before, .sg-agir-g > .vote-alerte::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--nuit); }
   a.sg-act:hover, .sg-agir-g > a.vote-alerte:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(15,31,75,.08), 0 16px 32px -14px rgba(15,31,75,.28) !important; }
@@ -243,6 +243,9 @@ import ClasseChamps from '../components/ClasseChamps.astro';
   .sg-act-d, .sg-agir-g .vote-alerte > span:not(.va-k):not(.va-go) { color: var(--gris) !important; font-size: .95rem; }
   .sg-act-b, .sg-agir-g .va-go { justify-self: start; margin-top: 6px; padding: 9px 16px; border-radius: 999px; background: var(--nuit); color: var(--blanc) !important; font-weight: 700; font-size: .92rem; }
   .sg-act-vote .sg-act-b, .sg-agir-g .va-go { background: var(--rouge); }
+  .sg-agir-g .va-go { display: inline-block !important; position: static !important; }
+  .sg-agir-g .mo-card .btn { justify-self: start; border-radius: 999px !important; padding: 9px 16px !important; font-size: .92rem !important; width: auto !important; margin-top: 6px; }
+  .sg-agir-g .mo-card .btn-outline { background: var(--blanc) !important; }
 
   /* Aucune séance : proposer une motion */
   .sg-vide-motion { display: grid; gap: 10px; padding: clamp(24px, 4vw, 40px); border-radius: 14px; background: #0f1f4b; color: #fff; position: relative; overflow: hidden;
