@@ -237,7 +237,7 @@ import ClasseChamps from '../components/ClasseChamps.astro';
   .sg-act::before, .sg-agir-g > .mo-card::before, .sg-agir-g > .vote-alerte::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--nuit); }
   a.sg-act:hover, .sg-agir-g > a.vote-alerte:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(15,31,75,.08), 0 16px 32px -14px rgba(15,31,75,.28) !important; }
   .sg-agir-g > .vote-alerte::before, .sg-act-vote::before { background: var(--rouge); }
-  .sg-act-sondage::before { background: #1d3a8a; } .sg-act-sortie::before { background: #1d7a46; } .sg-agir-g > #tnCard::before { background: #e0a800; } .sg-agir-g > #moVote::before { background: #b5179e; }
+  .sg-act-sondage::before { background: #1d3a8a; } .sg-act-motion::before { background: var(--rouge); } .sg-act-sortie::before { background: #1d7a46; } .sg-agir-g > #tnCard::before { background: #e0a800; } .sg-agir-g > #moVote::before { background: #b5179e; }
   .sg-act-k, .sg-agir-g .va-k, .sg-agir-g .mo-k { font-size: .82rem !important; font-weight: 700 !important; color: var(--rouge) !important; margin: 0 !important; letter-spacing: 0 !important; text-transform: none !important; }
   .sg-act strong, .sg-agir-g .vote-alerte strong, .sg-agir-g .mo-card h3 { font-size: clamp(1.25rem, 2.2vw, 1.55rem) !important; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; margin: 0 !important; color: var(--nuit) !important; }
   .sg-act-d, .sg-agir-g .vote-alerte > span:not(.va-k):not(.va-go) { color: var(--gris) !important; font-size: .95rem; }
@@ -568,7 +568,15 @@ import ClasseChamps from '../components/ClasseChamps.astro';
     });
 
     // Cases Motions / Vote / Profil : un aperçu en direct
-    sb.rpc('motions_liste').then(({ data }) => { const n = ((data as any[]) || []).filter((x) => x.statut === 'proposee' && !x.mon_vote).length; if (n) document.getElementById('tMotions')!.textContent = `${n} motion${n > 1 ? 's' : ''} à découvrir et soutenir`; });
+    sb.rpc('motions_liste').then(({ data }) => {
+      const ms = (data as any[]) || [];
+      const n = ms.filter((x) => x.statut === 'proposee' && !x.mon_vote).length;
+      if (n) document.getElementById('tMotions')!.textContent = `${n} motion${n > 1 ? 's attendent' : ' attend'} ton avis`;
+      // Nouvelles motions (moins de 3 semaines) que le membre n'a pas encore soutenues : en grand dans « À toi de jouer »
+      const nouvelles = ms.filter((x) => x.statut === 'proposee' && !x.mon_vote && !x.mienne && Date.now() - new Date(x.created_at).getTime() < 21 * 86400000)
+        .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)).slice(0, 2);
+      for (const mo of nouvelles) carteAction('motion', nouvelles.length > 1 ? 'Nouvelle motion' : 'Nouvelle motion proposée', mo.texte, `Proposée par ${mo.auteur_nom}${mo.votes ? ` · ${mo.votes} soutien${mo.votes > 1 ? 's' : ''}` : ''}. Soutiens-la pour qu'elle soit débattue.`, '/motions', 'Consulter la motion');
+    });
     // Vote du meilleur orateur (présents à une séance, 3 jours)
     const moVote = document.getElementById('moVote')!;
     const finFmt = (d: string) => new Date(d).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
